@@ -7,7 +7,7 @@
              Pintasan keyboard: Q/W/E = 0/1/2 (atau tombol angka 0/1/2) mengisi soal kosong pertama.
              Tombol "Bonus" per soal: sekali aktif, soal itu bernilai penuh untuk SEMUA siswa (disimpan di kunci: kd.bb).
    Bagian C: kunci + kriteria skor 0-4 tampil per soal; ketuk kriteria yang cocok = skor.
-             Pintasan keyboard: Q/W/E/R = 4/3/2/1 (atau tombol angka 0-4) mengisi soal kosong pertama.
+             Pintasan keyboard: Q/W/E/R = 1/2/3/4 (atau tombol angka 0-4) mengisi soal kosong pertama.
    Nilai A & C = skor / skor maksimal x maks nilai/bagian. Nilai B = jumlah poin (maks = maks nilai/bagian).
    Nilai Akhir (tampil di atas kartu siswa bila A, B, C lengkap) memakai rumus fitur UTS/STS:
    total = A+B+C (tiap bagian dibulatkan seperti saat dikirim), akhir = round(total / (maks x 3) x 100).
@@ -15,7 +15,7 @@
 
    Tambahan (versi praktis):
    - Bagian B satu baris per soal (muat ~10 soal sekaligus) + tombol "Sisanya Benar".
-   - Lanjut otomatis ke siswa berikutnya yang belum selesai di bagian yang sama (bisa dimatikan).
+   - Pindah otomatis ke siswa berikutnya: DEFAULT MATI (siswa dikoreksi tidak berurutan). Pilih siswa lewat kotak cari (tekan / atau Enter).
    - Daftar siswa menampilkan penanda A/B/C + filter "hanya yang belum selesai".
    - Header kartu siswa menempel (nama, skor sementara, tab) saat digulir.
    - Tombol Urungkan (maks 30 langkah, A/B/C).
@@ -34,10 +34,10 @@
 if(typeof DB === 'undefined' || typeof PAGES === 'undefined' || document.getElementById('page-koreksi')) return;
 
 var SEL_KEY = 'appRekapNilaiSekolah_v2_koreksiSel';
-var AUTO_KEY = 'rn_kk_auto';
+var AUTO_KEY = 'rn_kk_auto2';
 var BOBOT_B = 2; /* poin maksimal per soal Bagian B (pilihan 0, 1, 2) */
-var K = { ujian:'', mapel:'', kelas:'', siswaId:'', pos:0, panel:'', bag:'A', auto:true, filter:false };
-try{ K.auto = (typeof lsGet_==='function' ? lsGet_(AUTO_KEY) : null) !== '0'; }catch(e){}
+var K = { ujian:'', mapel:'', kelas:'', siswaId:'', pos:0, panel:'', bag:'A', auto:false, filter:false, cari:'' };
+try{ K.auto = (typeof lsGet_==='function' ? lsGet_(AUTO_KEY) : null) === '1'; }catch(e){}
 
 /* ---------- util ---------- */
 function esc(s){ return (typeof escapeHtml==='function') ? escapeHtml(s) : String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -224,10 +224,15 @@ function snapA(s,jw){
   var w=getWaktu()[s.id];
   return {kind:'jawab', key:kJawab(), id:s.id, prev:jw, pos:K.pos, waktu:w?{d:w.d,t:w.t}:null, bag:'A'};
 }
+/* Urungkan hanya untuk SISWA YANG SEDANG DIBUKA (koreksi tidak berurutan: jangan sampai mengubah siswa lain) */
+function undoIdx(){
+  for(var i=UNDO.length-1;i>=0;i--) if(UNDO[i].id===K.siswaId && UNDO[i].key===kJawab()) return i;
+  return -1;
+}
 function undo(){
-  var e=UNDO.pop();
-  if(!e){ toast('Tidak ada yang bisa diurungkan.'); return; }
-  if(e.key!==kJawab()){ toast('Langkah itu milik ujian/mapel/kelas lain, dilewati.'); UNDO=[]; segarkan(); return; }
+  var ix=undoIdx();
+  if(ix<0){ toast('Belum ada langkah yang bisa diurungkan untuk siswa ini.'); return; }
+  var e=UNDO.splice(ix,1)[0];
   if(e.kind==='skor'){
     var st=ensure()['skor'+e.j]; if(!st[e.key]) st[e.key]={};
     st[e.key][e.id]=e.prev;
@@ -340,7 +345,10 @@ css.textContent=[
 '#page-koreksi .kk-chips small{margin-left:4px;font-weight:800;color:var(--hijau-tua);}',
 '#page-koreksi .kk-filter{display:flex;align-items:center;gap:6px;font-size:13px;margin:0 0 8px;cursor:pointer;}',
 '#page-koreksi .kk-filter input{width:auto;}',
-'#page-koreksi .kk-nama{font-size:20px;font-weight:700;margin:0 0 2px;}',
+'#page-koreksi .kk-nama{font-size:24px;font-weight:800;margin:0 0 2px;line-height:1.2;}',
+'#page-koreksi .kk-cari{width:100%;margin:0 0 8px;min-height:42px;}',
+'#page-koreksi .kk-key{margin-left:auto;align-self:center;flex:none;font-style:normal;font-weight:800;font-size:12px;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:6px;background:var(--surface-2);border:1px solid var(--garis-strong);color:var(--abu);}',
+'#page-koreksi .kk-done{margin:6px 0 10px;padding:10px 12px;border-radius:var(--r-md);border:2px solid var(--hijau);background:var(--hijau-muda);color:var(--hijau-tua);font-size:14px;line-height:1.45;}',
 '#page-koreksi .kk-info{color:var(--abu);font-size:14px;margin-bottom:10px;}',
 '#page-koreksi .kk-no{font-size:56px;font-weight:800;line-height:1;margin:6px 0 12px;}',
 '#page-koreksi .kk-no small{font-size:20px;color:var(--abu);font-weight:600;}',
@@ -494,6 +502,7 @@ function render(){
   h+='</div>';
   if(kd){
     h+='<div class="kk-grid"><div class="card"><h3 style="margin:0 0 8px;">Siswa</h3><div class="kk-belum" id="kkBelum"></div>'+
+       '<input type="search" id="kkCari" class="kk-cari" placeholder="🔍 Cari nama siswa ( / )" autocomplete="off" value="'+esc(K.cari)+'">'+
        '<label class="kk-filter"><input type="checkbox" id="kkFilter"'+(K.filter?' checked':'')+'> Hanya yang belum selesai (<span id="kkFilterBag">Bagian '+K.bag+'</span>)</label>'+
        '<div class="kk-siswa" id="kkSiswa"></div></div><div id="kkPanel"></div></div>';
     h+='<div id="kkHasil"></div>';
@@ -514,14 +523,16 @@ function chipsSiswa(kd,id){
 function daftarSiswa(){
   var kd=getKunci(false), el=$('kkSiswa'); if(!el||!kd) return;
   var fb=$('kkFilterBag'); if(fb) fb.textContent='Bagian '+K.bag;
+  var q=String(K.cari||'').trim().toLowerCase();
   var html=siswaList().map(function(s,i){
     if(K.filter && s.id!==K.siswaId && selesaiBag(kd,s.id,K.bag)) return '';
+    if(q && s.nama.toLowerCase().indexOf(q)<0) return '';
     var lengkap=true;
     ['A','B','C'].forEach(function(bg){ if(nBag(kd,bg)>0 && !selesaiBag(kd,s.id,bg)) lengkap=false; });
     var ak=nilaiAkhirSiswa(kd,s.id);
     return '<button class="kk-sw'+(s.id===K.siswaId?' aktif':'')+(lengkap?' done':'')+'" data-kk-siswa="'+esc(s.id)+'"><span>'+(i+1)+'. '+esc(s.nama)+'</span><span class="kk-chips">'+chipsSiswa(kd,s.id)+(ak?'<small>'+ak.akhir+'</small>':'')+'</span></button>';
   }).join('');
-  el.innerHTML=html||'<div class="empty-note">🎉 Semua siswa sudah selesai di Bagian '+K.bag+'.</div>';
+  el.innerHTML=html||(q?'<div class="empty-note">Tidak ada nama yang cocok.</div>':'<div class="empty-note">🎉 Semua siswa sudah selesai di Bagian '+K.bag+'.</div>');
   updateBelum();
 }
 function siswaAktif(){ return siswaList().find(function(s){return s.id===K.siswaId;}); }
@@ -539,13 +550,13 @@ function bodyA(kd,s){
   var h='<div class="kk-info">Benar <span class="kk-skor">'+r.benar+' / '+kd.n+'</span> · Nilai A: <span class="kk-skor">'+nilaiA(r.benar,kd.n)+'</span> (maks '+maksBagian()+')'+
     ' · ⏱ <span class="kk-skor" id="kkTimer">'+(detikWaktu(s.id,r.terisi>=kd.n)==null?'mulai saat soal 1 diisi':fmtWaktu(detikWaktu(s.id,r.terisi>=kd.n)))+'</span></div>';
   if(selesai){
-    h+='<div class="kk-no" style="font-size:34px;">Selesai ✓</div><div class="btn-row"><button class="btn" id="kkNext">Siswa berikutnya (Enter)</button><button class="btn secondary" id="kkUlang">Ulangi dari soal 1</button></div>';
+    h+='<div class="kk-no" style="font-size:34px;">Selesai ✓</div><div class="btn-row"><button class="btn" id="kkNext">🔍 Pilih siswa lain (Enter)</button><button class="btn secondary" id="kkUlang">Ulangi dari soal 1</button></div>';
   } else {
     h+='<div class="kk-no">Soal '+(K.pos+1)+' <small>dari '+kd.n+'</small></div>'+
       '<div class="kk-abcd"><button data-kk-j="A">A<small>Q</small></button><button data-kk-j="B">B<small>W</small></button><button data-kk-j="C">C<small>E</small></button><button data-kk-j="D">D<small>R</small></button></div>'+
       '<div class="btn-row"><button class="btn secondary" id="kkLewati">Kosong = salah (Spasi)</button><button class="btn secondary" id="kkMundur">⌫ Mundur &amp; hapus</button></div>';
   }
-  h+='<div class="kk-strip">'+strip+'</div><div class="kk-info">Keyboard: Q W E R = A B C D · Spasi = tidak dijawab (dianggap salah) · Backspace = mundur · ← → pindah soal · Enter = siswa berikutnya</div>';
+  h+='<div class="kk-strip">'+strip+'</div><div class="kk-info">Keyboard: Q W E R = A B C D · Spasi = tidak dijawab (dianggap salah) · Backspace = mundur · ← → pindah soal · Enter atau / = cari siswa lain (tidak pindah otomatis)</div>';
   if(kd.a.indexOf('-')>=0) h+='<div class="kk-warn">⚠ Ada soal yang kuncinya belum terisi (tanda –). Soal itu dianggap salah untuk semua siswa sampai kuncinya diisi.</div>';
   return h;
 }
@@ -554,7 +565,7 @@ function bodyB(kd,s){
   var it=itemsB(kd);
   if(!it.length) return '<div class="empty-note">Kunci Bagian B belum ada. Isi lewat “Atur Kunci Manual” atau “Tempel Kunci dari AI”.</div>';
   var str=skorStr('B',s.id,it.length), r=ringkasBC('B',kd,s.id), next=str.indexOf('-');
-  var h='<div class="kk-info">Poin <span class="kk-skor">'+r.jml+' / '+(it.length*BOBOT_B)+'</span> · Nilai B: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+'<br>0 = salah · 1 = sebagian · '+BOBOT_B+' = benar · keyboard Q/W/E (atau 0/1/'+BOBOT_B+') mengisi soal bertanda biru · tombol <b>Bonus</b> = nilai penuh untuk semua siswa di soal itu</div>';
+  var h=(r.terisi>=it.length?'<div class="kk-done">✓ Bagian B <b>'+esc(s.nama)+'</b> selesai — nilai B '+r.nilai+'. Lanjut otomatis ke Bagian C siswa ini.</div>':'')+'<div class="kk-info">Poin <span class="kk-skor">'+r.jml+' / '+(it.length*BOBOT_B)+'</span> · Nilai B: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+'<br>0 = salah · 1 = sebagian · '+BOBOT_B+' = benar · keyboard Q/W/E (atau 0/1/'+BOBOT_B+') mengisi soal bertanda biru · tombol <b>Bonus</b> = nilai penuh untuk semua siswa di soal itu</div>';
   h+='<div class="kk-brows">';
   it.forEach(function(x,idx){
     var ch=str.charAt(idx), bon=bonusB(kd,idx);
@@ -570,16 +581,17 @@ function bodyB(kd,s){
   return h;
 }
 /* isi tab Bagian C: kunci + kriteria skor 0-4, ketuk kriteria = beri skor */
+var HURUF_C={1:'Q',2:'W',3:'E',4:'R'};
 function bodyC(kd,s){
   var it=itemsC(kd);
   if(!it.length) return '<div class="empty-note">Kunci Bagian C belum ada. Isi lewat “Atur Kunci Manual” atau “Tempel Kunci dari AI”.</div>';
   var str=skorStr('C',s.id,it.length), r=ringkasBC('C',kd,s.id), next=str.indexOf('-');
-  var h='<div class="kk-info">Skor <span class="kk-skor">'+r.jml+' / '+(it.length*4)+'</span> · Nilai C: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+' · keyboard Q W E R = 4 3 2 1 (atau angka 0-4) mengisi soal bertanda biru</div>';
+  var h=(r.terisi>=it.length?'<div class="kk-done">✓ Bagian C <b>'+esc(s.nama)+'</b> selesai — nilai C '+r.nilai+'. Pilih siswa berikutnya sendiri dari daftar (tidak pindah otomatis).</div>':'')+'<div class="kk-info">Skor <span class="kk-skor">'+r.jml+' / '+(it.length*4)+'</span> · Nilai C: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+' · keyboard Q W E R = 1 2 3 4 (atau angka 0-4) mengisi soal bertanda biru</div>';
   it.forEach(function(x,idx){
     var ch=str.charAt(idx);
     h+='<div class="kk-bc'+(ch!=='-'?' sudah':'')+(idx===next?' next':'')+'"><div class="kk-bc-kunci"><b>'+esc(x.no)+'.</b> '+esc(x.kunci||'(kunci belum diisi)')+'</div><div class="kk-skala">';
     [4,3,2,1,0].forEach(function(sc){
-      h+='<button class="kk-sk'+(ch===String(sc)?' on':'')+'" data-kk-c="'+idx+':'+sc+'"><b>'+sc+'</b><span>'+esc(x.kr[sc]||'')+'</span></button>';
+      h+='<button class="kk-sk'+(ch===String(sc)?' on':'')+'" data-kk-c="'+idx+':'+sc+'"><b>'+sc+'</b><span>'+esc(x.kr[sc]||'')+'</span>'+(HURUF_C[sc]?'<i class="kk-key">'+HURUF_C[sc]+'</i>':'')+'</button>';
     });
     h+='</div></div>';
   });
@@ -599,19 +611,19 @@ function panelKoreksi(){
   var rA=hitung(kd,jawabSiswa(s.id,kd.n)), rB=ringkasBC('B',kd,s.id), rC=ringkasBC('C',kd,s.id), ak=nilaiAkhirSiswa(kd,s.id);
   function tab(kode,judul,info){ return '<button class="kk-tab'+(K.bag===kode?' aktif':'')+'" data-kk-bag="'+kode+'">'+judul+'<small>'+info+'</small></button>'; }
   var mini='A '+(rA.terisi?nilaiA(rA.benar,kd.n):'–')+' · B '+(rB.terisi?rB.nilai:'–')+' · C '+(rC.terisi?rC.nilai:'–')+' · Akhir '+(ak?ak.akhir:'–');
-  var h='<div class="card"><div class="kk-sticky"><p class="kk-nama">'+esc(s.nama)+'</p><div class="kk-mini">'+mini+'</div>'+
+  var h='<div class="card"><div class="kk-sticky"><p class="kk-nama">'+(siswaList().indexOf(s)+1)+'. '+esc(s.nama)+'</p><div class="kk-mini">'+mini+'</div>'+
     '<div class="kk-tabs">'+
       tab('A','Bagian A',rA.terisi+'/'+kd.n)+
       tab('B','Bagian B',rB.n?(rB.terisi+'/'+rB.n):'–')+
       tab('C','Bagian C',rC.n?(rC.terisi+'/'+rC.n):'–')+
     '</div></div>'+
     bannerAkhir(kd,s);
-  h+='<div class="kk-tools"><button class="btn secondary" id="kkUndo"'+(UNDO.length?'':' disabled')+'>↶ Urungkan</button>'+
+  h+='<div class="kk-tools"><button class="btn secondary" id="kkUndo"'+(undoIdx()>=0?'':' disabled')+'>↶ Urungkan</button>'+
      (K.bag==='B' && rB.n && rB.terisi<rB.n ? '<button class="btn secondary" id="kkBSemua">✓ Sisanya Benar ('+BOBOT_B+')</button>' : '')+'</div>';
   h+=(K.bag==='B')?bodyB(kd,s):(K.bag==='C')?bodyC(kd,s):bodyA(kd,s);
   if(K.bag!=='A'){
-    h+='<div class="kk-nav"><button class="btn secondary" data-kk-nav="-1">← Siswa sebelumnya</button><button class="btn" id="kkNextBag">Berikutnya yang belum →</button></div>'+
-       '<label class="kk-auto"><input type="checkbox" id="kkAuto"'+(K.auto?' checked':'')+'> Lanjut otomatis ke siswa berikutnya setelah soal terakhir terisi</label>';
+    h+='<div class="kk-nav" style="grid-template-columns:1fr;"><button class="btn" id="kkNextBag">🔍 Pilih siswa lain (Enter)</button></div>'+
+       '<label class="kk-auto"><input type="checkbox" id="kkAuto"'+(K.auto?' checked':'')+'> Pindah otomatis ke siswa berikutnya urut daftar (tidak disarankan bila koreksi tidak berurutan)</label>';
   }
   h+='</div>';
   el.innerHTML=h;
@@ -678,9 +690,16 @@ function tabelHasil(){
 function segarkan(){ daftarSiswa(); panelKoreksi(); tabelHasil(); }
 
 /* ---------- Aksi ---------- */
+function fokusCari(){
+  var el=$('kkCari'); if(!el) return;
+  try{ el.scrollIntoView({block:'center'}); }catch(e){}
+  el.focus(); el.select();
+}
 function pilihSiswa(id){
   var kd=getKunci(false); if(!kd) return;
   K.siswaId=id;
+  if(K.cari){ K.cari=''; var ci=$('kkCari'); if(ci) ci.value=''; }
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
   var jw=jawabSiswa(id,kd.n), i=jw.indexOf('-');
   K.pos = i<0 ? kd.n : i;
   segarkan();
@@ -736,6 +755,16 @@ function sebelah(arah){
 }
 /* lanjut otomatis setelah soal terakhir sebuah bagian terisi (jeda singkat supaya hasil sempat terlihat) */
 function autoLanjut(bag,id){
+  /* Selesai Bagian B -> otomatis buka tab Bagian C SISWA YANG SAMA (tidak pindah siswa) */
+  if(bag==='B'){
+    setTimeout(function(){
+      var kd=getKunci(false);
+      if(!kd || K.siswaId!==id || K.bag!=='B' || !nBag(kd,'C')) return;
+      K.bag='C'; panelKoreksi(); daftarSiswa();
+      try{ var pn=$('kkPanel'); if(pn) pn.scrollIntoView({block:'start'}); }catch(e){}
+    },450);
+    return;
+  }
   if(!K.auto) return;
   setTimeout(function(){
     if(K.siswaId===id && K.bag===bag) berikutnyaBag();
@@ -815,6 +844,7 @@ sec.addEventListener('change',function(e){
   }
 });
 sec.addEventListener('input',function(e){
+  if(e.target.id==='kkCari'){ K.cari=e.target.value; daftarSiswa(); return; }
   if(e.target.id==='kkTa'){
     var p=parseKunci(e.target.value), pv=$('kkPrev');
     pv.innerHTML=p?('Terbaca: A '+p.jmlA+' soal (nomor 1–'+p.n+'), B '+p.jmlB+', C '+p.jmlC+'.'):'Belum terbaca — pastikan ada bagian "A" lalu baris seperti "1 B".';
@@ -847,8 +877,8 @@ sec.addEventListener('click',function(e){
   }
   if(b.id==='kkLewati'){ jawab('X'); return; }
   if(b.id==='kkMundur'){ mundur(); return; }
-  if(b.id==='kkNext'){ berikutnya(); return; }
-  if(b.id==='kkNextBag'){ berikutnyaBag(); return; }
+  if(b.id==='kkNext'){ fokusCari(); return; }
+  if(b.id==='kkNextBag'){ fokusCari(); return; }
   if(b.id==='kkUndo'){ undo(); return; }
   if(b.id==='kkBSemua'){ isiKosongB(); return; }
   if(b.id==='kkUlang'){ K.pos=0; segarkan(); return; }
@@ -862,20 +892,33 @@ sec.addEventListener('click',function(e){
   if(b.hasAttribute('data-kk-c')){ beriSkor('C',b.getAttribute('data-kk-c')); return; }
   if(b.hasAttribute('data-kk-nav')){ sebelah(parseInt(b.getAttribute('data-kk-nav'),10)||1); return; }
 });
+sec.addEventListener('keydown',function(e){
+  if(!e.target || e.target.id!=='kkCari') return;
+  if(e.key==='Enter'){
+    e.preventDefault();
+    var q=String(K.cari||'').trim().toLowerCase(); if(!q) return;
+    var hit=siswaList().filter(function(s){ return s.nama.toLowerCase().indexOf(q)>=0; });
+    if(hit.length===1) pilihSiswa(hit[0].id);
+    else if(hit.length>1) toast('Ada '+hit.length+' nama cocok. Ketuk nama yang dimaksud di daftar.');
+    else toast('Tidak ada nama yang cocok.');
+  } else if(e.key==='Escape'){ K.cari=''; e.target.value=''; daftarSiswa(); e.target.blur(); }
+});
 document.addEventListener('keydown',function(e){
   if(!sec.classList.contains('active')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing) return;
   var t=e.target, tag=t&&t.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable)) return;
   if(document.querySelector('#modalOverlay.show')) return;
-  var kd=getKunci(false); if(!kd||!siswaAktif()) return;
+  var kd=getKunci(false); if(!kd) return;
+  if(e.key==='/'){ e.preventDefault(); fokusCari(); return; }
+  if(!siswaAktif()) return;
   var k=e.key, m={q:'A',w:'B',e:'C',r:'D'}, lk=k.length===1?k.toLowerCase():k;
   /* tab B & C: huruf dimatikan agar tidak salah ketik. Angka mengisi soal kosong pertama,
      Backspace = urungkan, Enter = siswa berikutnya yang belum selesai di bagian ini. */
   if(K.bag!=='A'){
-    if(k==='Enter'){ e.preventDefault(); berikutnyaBag(); return; }
+    if(k==='Enter'){ e.preventDefault(); fokusCari(); return; }
     if(k==='Backspace'){ e.preventDefault(); undo(); return; }
-    /* huruf: Bagian B Q/W/E = 0/1/2 ; Bagian C Q/W/E/R = 4/3/2/1 */
-    var hurufSkor=(K.bag==='B')?{q:'0',w:'1',e:'2'}:{q:'4',w:'3',e:'2',r:'1'};
+    /* huruf: Bagian B Q/W/E = 0/1/2 ; Bagian C Q/W/E/R = 1/2/3/4 */
+    var hurufSkor=(K.bag==='B')?{q:'0',w:'1',e:'2'}:{q:'1',w:'2',e:'3',r:'4'};
     if(hurufSkor[lk]) k=hurufSkor[lk];
     if(/^[0-9]$/.test(k)){
       var maks=(K.bag==='B')?BOBOT_B:4;
@@ -892,7 +935,7 @@ document.addEventListener('keydown',function(e){
   else if(k==='Backspace'){ e.preventDefault(); mundur(); }
   else if(k==='ArrowLeft'){ e.preventDefault(); if(K.pos>0){ K.pos--; panelKoreksi(); } }
   else if(k==='ArrowRight'){ e.preventDefault(); if(K.pos<kd.n){ K.pos++; panelKoreksi(); } }
-  else if(k==='Enter'){ e.preventDefault(); berikutnya(); }
+  else if(k==='Enter'){ e.preventDefault(); fokusCari(); }
 });
 
 /* ---------- Penghitung waktu berjalan ---------- */
