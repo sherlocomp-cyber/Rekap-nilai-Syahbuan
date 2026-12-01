@@ -1,5 +1,5 @@
 // Menyisipkan src/ui-polish.css (tepat sebelum </head>, setelah <style> utama sehingga menang di cascade)
-// dan src/ui-polish.js + src/koreksi.js (tepat sebelum </body> penutup). Dipakai oleh prepare.mjs (APK) dan build-pages.mjs (Pages).
+// dan src/ui-polish.js + src/koreksi.js + src/koreksi-export.js (tepat sebelum </body> penutup). Dipakai oleh prepare.mjs (APK) dan build-pages.mjs (Pages).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,9 @@ function injectJsFile(html, file, tagId) {
 function injectJs(html) { return injectJsFile(html, 'ui-polish.js', 'ui-polish-js'); }
 // Modul Koreksi Soal: disisipkan SETELAH ui-polish.js (urutan: panggil injectJs dulu, lalu ini).
 function injectKoreksi(html) { return injectJsFile(html, 'koreksi.js', 'koreksi-js'); }
+// Ekspor data koreksi ke Excel: disisipkan SETELAH koreksi.js (memakai kartu & pilihan ujian/mapel/kelas dari halaman Koreksi).
+function injectKoreksiExport(html) { return injectJsFile(html, 'koreksi-export.js', 'koreksi-export-js'); }
 
 export function injectPolish(html) {
-  return injectKoreksi(injectJs(injectCss(html)));
+  return injectKoreksiExport(injectKoreksi(injectJs(injectCss(html))));
 }
