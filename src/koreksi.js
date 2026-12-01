@@ -50,6 +50,8 @@ function ensure(){
   if(!DB.koreksi.kunci || typeof DB.koreksi.kunci!=='object') DB.koreksi.kunci = {};
   if(!DB.koreksi.jawab || typeof DB.koreksi.jawab!=='object') DB.koreksi.jawab = {};
   if(!DB.koreksi.waktu || typeof DB.koreksi.waktu!=='object') DB.koreksi.waktu = {};
+  if(!DB.koreksi.waktuB || typeof DB.koreksi.waktuB!=='object') DB.koreksi.waktuB = {};
+  if(!DB.koreksi.waktuC || typeof DB.koreksi.waktuC!=='object') DB.koreksi.waktuC = {};
   if(!DB.koreksi.skorB || typeof DB.koreksi.skorB!=='object') DB.koreksi.skorB = {};
   if(!DB.koreksi.skorC || typeof DB.koreksi.skorC!=='object') DB.koreksi.skorC = {};
   return DB.koreksi;
@@ -81,24 +83,37 @@ function getJawab(){
    Mulai terhitung saat soal 1 diisi. Tiap jawaban menambah selisih waktu sejak jawaban
    sebelumnya, dibatasi IDLE_MAX detik agar jeda panjang (istirahat) tidak ikut terhitung. */
 var IDLE_MAX = 120;
-function getWaktu(){
-  var st=ensure().waktu, key=kJawab();
+/* Waktu Bagian B & C dicatat dengan cara yang sama, disimpan di DB.koreksi.waktuB / waktuC
+   (bentuk data sama: {key:{siswaId:{d,t}}}). Argumen bag dihilangkan = Bagian A. */
+function getWaktu(bag){
+  var st=ensure()[(bag==='B'||bag==='C')?('waktu'+bag):'waktu'], key=kJawab();
   if(!st[key]) st[key]={};
   return st[key];
 }
-function catatWaktu(id, kosong){
-  var w=getWaktu(), now=Date.now(), r=w[id];
+function catatWaktu(id, kosong, bag){
+  var w=getWaktu(bag), now=Date.now(), r=w[id];
   if(kosong || !r || !r.t){ w[id]={d:0,t:now}; return; }
   r.d=Math.round((r.d+Math.min((now-r.t)/1000,IDLE_MAX))*10)/10; r.t=now;
 }
-function detikWaktu(id, selesai){
-  var r=getWaktu()[id]; if(!r||!r.t) return null;
+function detikWaktu(id, selesai, bag){
+  var r=getWaktu(bag)[id]; if(!r||!r.t) return null;
   return r.d + (selesai ? 0 : Math.min((Date.now()-r.t)/1000,IDLE_MAX));
 }
+function snapW(bag,id){ var w=getWaktu(bag)[id]; return w?{d:w.d,t:w.t}:null; }
 function fmtWaktu(sec){
   if(sec==null) return '–';
   sec=Math.round(sec); var m=Math.floor(sec/60), d=sec%60;
   return m+':'+(d<10?'0':'')+d;
+}
+/* durasi panjang untuk perkiraan satu kelas: "1 jam 12 menit" / "35 menit" / "45 dtk" */
+function fmtLama(sec){
+  if(sec==null) return '–';
+  sec=Math.round(sec);
+  if(sec<60) return sec+' dtk';
+  var mnt=Math.round(sec/60);
+  if(mnt<60) return mnt+' menit';
+  var j=Math.floor(mnt/60), m=mnt%60;
+  return j+' jam'+(m?' '+m+' menit':'');
 }
 function jawabSiswa(id,n){ return pad(getJawab()[id],n,'-'); }
 function simpan(){ try{ saveDB(); }catch(e){ console.warn(e); } }
@@ -237,6 +252,8 @@ function undo(){
   if(e.kind==='skor'){
     var st=ensure()['skor'+e.j]; if(!st[e.key]) st[e.key]={};
     st[e.key][e.id]=e.prev;
+    var wsb=ensure()['waktu'+e.j]; if(!wsb[e.key]) wsb[e.key]={};
+    if(e.waktu) wsb[e.key][e.id]=e.waktu; else delete wsb[e.key][e.id];
   } else {
     var js=ensure().jawab; if(!js[e.key]) js[e.key]={};
     js[e.key][e.id]=e.prev;
@@ -579,12 +596,17 @@ function pindahBag(d){
   if(j===i) return;
   K.bag=o[j]; K.f=-1; panelKoreksi(); daftarSiswa();
 }
+/* teks stopwatch Bagian B/C di baris info (id kkTimer dipakai juga oleh pembaruan per detik di bawah) */
+function timerBag(kd,s,bag){
+  var dt=detikWaktu(s.id,selesaiBag(kd,s.id,bag),bag);
+  return '⏱ <span class="kk-skor" id="kkTimer">'+(dt==null?'mulai saat soal pertama dinilai':fmtWaktu(dt))+'</span>';
+}
 /* isi tab Bagian B: satu baris per soal; tiap soal 0 (salah), 1 (sebagian), atau 2 (benar) poin */
 function bodyB(kd,s){
   var it=itemsB(kd);
   if(!it.length) return '<div class="empty-note">Kunci Bagian B belum ada. Isi lewat “Atur Kunci Manual” atau “Tempel Kunci dari AI”.</div>';
   var str=skorStr('B',s.id,it.length), r=ringkasBC('B',kd,s.id), next=targetIdx(kd,'B',s.id);
-  var h=(r.terisi>=it.length?'<div class="kk-done">✓ Bagian B <b>'+esc(s.nama)+'</b> selesai — nilai B '+r.nilai+'. Lanjut otomatis ke Bagian C siswa ini.</div>':'')+'<div class="kk-info">Poin <span class="kk-skor">'+r.jml+' / '+(it.length*BOBOT_B)+'</span> · Nilai B: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+'<br>0 = salah · 1 = sebagian · '+BOBOT_B+' = benar · keyboard Q/W/E (atau 0/1/'+BOBOT_B+') mengisi soal bertanda biru · ↑ ↓ pindah nomor · ← → pindah bagian A/B/C · tombol <b>Bonus</b> = nilai penuh untuk semua siswa di soal itu</div>';
+  var h=(r.terisi>=it.length?'<div class="kk-done">✓ Bagian B <b>'+esc(s.nama)+'</b> selesai — nilai B '+r.nilai+'. Lanjut otomatis ke Bagian C siswa ini.</div>':'')+'<div class="kk-info">Poin <span class="kk-skor">'+r.jml+' / '+(it.length*BOBOT_B)+'</span> · Nilai B: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+' · '+timerBag(kd,s,'B')+'<br>0 = salah · 1 = sebagian · '+BOBOT_B+' = benar · keyboard Q/W/E (atau 0/1/'+BOBOT_B+') mengisi soal bertanda biru · ↑ ↓ pindah nomor · ← → pindah bagian A/B/C · tombol <b>Bonus</b> = nilai penuh untuk semua siswa di soal itu</div>';
   h+='<div class="kk-brows">';
   it.forEach(function(x,idx){
     var ch=str.charAt(idx), bon=bonusB(kd,idx);
@@ -605,7 +627,7 @@ function bodyC(kd,s){
   var it=itemsC(kd);
   if(!it.length) return '<div class="empty-note">Kunci Bagian C belum ada. Isi lewat “Atur Kunci Manual” atau “Tempel Kunci dari AI”.</div>';
   var str=skorStr('C',s.id,it.length), r=ringkasBC('C',kd,s.id), next=targetIdx(kd,'C',s.id);
-  var h=(r.terisi>=it.length?'<div class="kk-done">✓ Bagian C <b>'+esc(s.nama)+'</b> selesai — nilai C '+r.nilai+'. Pilih siswa berikutnya sendiri dari daftar (tidak pindah otomatis).</div>':'')+'<div class="kk-info">Skor <span class="kk-skor">'+r.jml+' / '+(it.length*4)+'</span> · Nilai C: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+' · keyboard Q W E R = 1 2 3 4 (atau angka 0-4) mengisi soal bertanda biru · ↑ ↓ pindah nomor · ← → pindah bagian A/B/C</div>';
+  var h=(r.terisi>=it.length?'<div class="kk-done">✓ Bagian C <b>'+esc(s.nama)+'</b> selesai — nilai C '+r.nilai+'. Pilih siswa berikutnya sendiri dari daftar (tidak pindah otomatis).</div>':'')+'<div class="kk-info">Skor <span class="kk-skor">'+r.jml+' / '+(it.length*4)+'</span> · Nilai C: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+' · '+timerBag(kd,s,'C')+' · keyboard Q W E R = 1 2 3 4 (atau angka 0-4) mengisi soal bertanda biru · ↑ ↓ pindah nomor · ← → pindah bagian A/B/C</div>';
   it.forEach(function(x,idx){
     var ch=str.charAt(idx);
     h+='<div class="kk-bc'+(ch!=='-'?' sudah':'')+(idx===next?' next':'')+'"><div class="kk-bc-kunci"><b>'+esc(x.no)+'.</b> '+esc(x.kunci||'(kunci belum diisi)')+'</div><div class="kk-skala">';
@@ -691,17 +713,62 @@ function analisisSoal(kd){
   h+='<div class="kk-info" style="margin:8px 0 0;">Bagian A: persen siswa yang menjawab benar. Bagian B/C: rata-rata skor dibanding skor maksimal soal itu.</div></div>';
   return h;
 }
+/* ---------- Waktu koreksi per bagian & perkiraan satu kelas ----------
+   Rata-rata per siswa tiap bagian = total waktu siswa yang bagiannya SUDAH selesai dan terukur / jumlah siswa itu.
+   Perkiraan satu kelas = rata-rata x jumlah siswa kelas. Sisa waktu = untuk siswa yang bagiannya belum selesai
+   (siswa yang sudah sebagian dikurangi waktu yang sudah terpakai).
+   Bagian yang belum punya data waktu sama sekali memakai asumsi awal (detik per soal) di DTK_SOAL, ditandai "asumsi". */
+var DTK_SOAL = { A:4, B:8, C:30 };
+function ringkasWaktu(kd){
+  var list=siswaList(), N=list.length, out={N:N, bag:{}, total:0, sisa:0, asumsi:false};
+  ['A','B','C'].forEach(function(bg){
+    var n=nBag(kd,bg);
+    if(!n){ out.bag[bg]={ada:false}; return; }
+    var tot=0, jml=0, belum=0;
+    list.forEach(function(s){
+      var done=selesaiBag(kd,s.id,bg), dt=detikWaktu(s.id,done,bg);
+      if(done){ if(dt!=null){ tot+=dt; jml++; } } else belum++;
+    });
+    /* stopwatch baru jalan setelah soal pertama diisi, jadi yang terukur n-1 soal: dikalikan n/(n-1) agar adil */
+    var rata=jml?(tot/jml)*(n>1?n/(n-1):1):n*DTK_SOAL[bg], asumsi=!jml, sisa=0;
+    list.forEach(function(s){
+      if(selesaiBag(kd,s.id,bg)) return;
+      var dt=detikWaktu(s.id,false,bg);
+      sisa+=Math.max(0, rata-(dt||0));
+    });
+    if(asumsi) out.asumsi=true;
+    out.bag[bg]={ada:true, n:n, jml:jml, tot:tot, rata:rata, asumsi:asumsi, belum:belum, kelas:rata*N, sisa:sisa};
+    out.total+=rata*N; out.sisa+=sisa;
+  });
+  return out;
+}
+function kartuWaktu(kd){
+  var w=ringkasWaktu(kd); if(!w.N) return '';
+  var baris=['A','B','C'].map(function(bg){
+    var o=w.bag[bg];
+    if(!o.ada) return '<tr><td>Bagian '+bg+'</td><td colspan="5"><small>kunci belum ada</small></td></tr>';
+    return '<tr><td>Bagian '+bg+'</td><td>'+o.n+'</td><td>'+(o.jml?o.jml+' siswa':'–')+'</td>'+
+      '<td><b>'+fmtWaktu(o.rata)+'</b>'+(o.asumsi?' <small>(asumsi)</small>':'')+'</td>'+
+      '<td>'+fmtLama(o.kelas)+'</td><td>'+(o.belum?fmtLama(o.sisa)+' <small>('+o.belum+' siswa)</small>':'✓ selesai')+'</td></tr>';
+  }).join('');
+  return '<div class="card kk-hasil"><h3 style="margin:0 0 6px;">Waktu Koreksi &amp; Perkiraan Satu Kelas</h3>'+
+    '<div class="table-wrap"><table><thead><tr><th>Bagian</th><th>Soal</th><th>Terukur</th><th>Rata-rata / siswa</th><th>Perkiraan '+w.N+' siswa</th><th>Sisa waktu</th></tr></thead><tbody>'+baris+
+    '<tr><td><b>Total</b></td><td></td><td></td><td><b>'+fmtWaktu(w.total/w.N)+'</b></td><td><b>'+fmtLama(w.total)+'</b></td><td><b>'+(w.sisa>0?fmtLama(w.sisa):'✓ selesai')+'</b></td></tr></tbody></table></div>'+
+    '<div class="kk-info" style="margin:8px 0 0;">Waktu mulai terhitung saat soal pertama tiap bagian diisi; jeda lebih dari '+IDLE_MAX+' dtk dihitung '+IDLE_MAX+' dtk. Rata-rata sudah ditambah koreksi untuk soal pertama yang tidak terukur (× soal/(soal−1)), jadi sedikit lebih besar dari angka di tabel bawah. Perkiraan = rata-rata per siswa × '+w.N+' siswa'+
+    (w.asumsi?'. Bagian bertanda <b>asumsi</b> belum punya data, dipakai '+DTK_SOAL.A+' dtk/soal (A), '+DTK_SOAL.B+' dtk/soal (B), '+DTK_SOAL.C+' dtk/soal (C); akan diganti data nyata setelah ada siswa yang selesai.':'')+'</div></div>';
+}
 function tabelHasil(){
   var kd=getKunci(false), el=$('kkHasil'); if(!el||!kd) return;
-  var total=0, jml=0;
   var rows=siswaList().map(function(s,i){
-    var r=hitung(kd,jawabSiswa(s.id,kd.n)), done=r.terisi>=kd.n, dt=detikWaktu(s.id,done);
-    var rb=ringkasBC('B',kd,s.id), rc=ringkasBC('C',kd,s.id), ak=nilaiAkhirSiswa(kd,s.id);
-    if(done && dt!=null){ total+=dt; jml++; }
-    return '<tr><td>'+(i+1)+'</td><td>'+esc(s.nama)+'</td><td>'+(r.terisi?r.benar+' / '+kd.n:'–')+'</td><td>'+(r.terisi?nilaiA(r.benar,kd.n):'–')+'</td><td>'+(rb.terisi?rb.nilai:'–')+'</td><td>'+(rc.terisi?rc.nilai:'–')+'</td><td><b>'+(ak?ak.akhir:'–')+'</b></td><td>'+(dt==null?'–':fmtWaktu(dt)+(done?'':' …'))+'</td></tr>';
+    var r=hitung(kd,jawabSiswa(s.id,kd.n)), rb=ringkasBC('B',kd,s.id), rc=ringkasBC('C',kd,s.id), ak=nilaiAkhirSiswa(kd,s.id);
+    function wk(bg){
+      if(!nBag(kd,bg)) return '–';
+      var done=selesaiBag(kd,s.id,bg), dt=detikWaktu(s.id,done,bg);
+      return dt==null?'–':fmtWaktu(dt)+(done?'':' …');
+    }
+    return '<tr><td>'+(i+1)+'</td><td>'+esc(s.nama)+'</td><td>'+(r.terisi?r.benar+' / '+kd.n:'–')+'</td><td>'+(r.terisi?nilaiA(r.benar,kd.n):'–')+'</td><td>'+(rb.terisi?rb.nilai:'–')+'</td><td>'+(rc.terisi?rc.nilai:'–')+'</td><td><b>'+(ak?ak.akhir:'–')+'</b></td><td>'+wk('A')+'</td><td>'+wk('B')+'</td><td>'+wk('C')+'</td></tr>';
   }).join('');
-  var ringkas=jml?('<div class="kk-info">Waktu koreksi Bagian A: total <b>'+fmtWaktu(total)+'</b> untuk '+jml+' siswa · rata-rata <b>'+fmtWaktu(total/jml)+'</b> per siswa (jeda lebih dari '+IDLE_MAX+' dtk dihitung '+IDLE_MAX+' dtk).</div>'):'';
-  el.innerHTML='<div class="card kk-hasil"><h3 style="margin:0 0 6px;">Hasil Koreksi</h3><div class="table-wrap"><table><thead><tr><th>No</th><th>Nama</th><th>Benar A</th><th>Nilai A</th><th>Nilai B</th><th>Nilai C</th><th>Nilai Akhir</th><th>Waktu A</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+ringkas+
+  el.innerHTML=kartuWaktu(kd)+'<div class="card kk-hasil"><h3 style="margin:0 0 6px;">Hasil Koreksi</h3><div class="table-wrap"><table><thead><tr><th>No</th><th>Nama</th><th>Benar A</th><th>Nilai A</th><th>Nilai B</th><th>Nilai C</th><th>Nilai Akhir</th><th>Waktu A</th><th>Waktu B</th><th>Waktu C</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<div class="btn-row" style="margin-top:10px;"><button class="btn" id="kkKirim">Terapkan Nilai A, B &amp; C ke menu Nilai UTS/STS</button></div>'+
     '<div class="kk-info">Hanya bagian yang sudah ada isinya yang dikirim. Nilai dibulatkan ke bilangan bulat karena pilihan di tabel UTS/STS berupa angka bulat. Nilai Akhir = total A+B+C ÷ (maks × 3) × 100, sama seperti di menu UTS/STS (katrol dihitung di sana).</div></div>'+
     analisisSoal(kd);
@@ -796,7 +863,8 @@ function beriSkor(j,idxSkor,paksa){
   var n=(j==='B'?itemsB(kd):itemsC(kd)).length; if(!(i>=0&&i<n)) return;
   if(j==='B' && bonusB(kd,i)){ toast('Soal '+itemsB(kd)[i].no+' diset Bonus (nilai penuh untuk semua siswa). Matikan Bonus dulu untuk menilai manual.'); return; }
   var prev=skorStrRaw(j,s.id,n), lama=prev.charAt(i), baru=(!paksa && lama===v)?'-':v;
-  pushUndo({kind:'skor', j:j, key:kJawab(), id:s.id, prev:prev, bag:j});
+  pushUndo({kind:'skor', j:j, key:kJawab(), id:s.id, prev:prev, bag:j, waktu:snapW(j,s.id)});
+  if(baru!=='-') catatWaktu(s.id, prev.replace(/-/g,'')==='', j);
   setSkor(j,s.id,n,i,baru);
   /* fokus manual pindah ke soal kosong berikutnya (atau kembali otomatis bila tidak ada) */
   if(K.f>=0){
@@ -814,7 +882,8 @@ function isiKosongB(){
   var n=itemsB(kd).length; if(!n) return;
   var tampil=skorStr('B',s.id,n), prev=skorStrRaw('B',s.id,n);
   if(tampil.indexOf('-')<0){ toast('Semua soal sudah terisi.'); return; }
-  pushUndo({kind:'skor', j:'B', key:kJawab(), id:s.id, prev:prev, bag:'B'});
+  pushUndo({kind:'skor', j:'B', key:kJawab(), id:s.id, prev:prev, bag:'B', waktu:snapW('B',s.id)});
+  catatWaktu(s.id, prev.replace(/-/g,'')==='', 'B');
   for(var i=0;i<n;i++) if(tampil.charAt(i)==='-') setSkor('B',s.id,n,i,String(BOBOT_B));
   simpan(); segarkan(); autoLanjut('B',s.id);
 }
@@ -974,7 +1043,7 @@ document.addEventListener('keydown',function(e){
 setInterval(function(){
   var el=$('kkTimer'), kd=getKunci(false), s=siswaAktif();
   if(!el||!kd||!s||!sec.classList.contains('active')) return;
-  var done=hitung(kd,jawabSiswa(s.id,kd.n)).terisi>=kd.n, dt=detikWaktu(s.id,done);
+  var done=selesaiBag(kd,s.id,K.bag), dt=detikWaktu(s.id,done,K.bag);
   if(dt!=null) el.textContent=fmtWaktu(dt);
 },1000);
 
