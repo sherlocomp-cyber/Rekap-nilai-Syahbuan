@@ -82,6 +82,12 @@ document.addEventListener('keydown',function(e){
   var t=e.target, tag=t&&t.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable)) return;
   if(document.querySelector('#modalOverlay.show')) return;
+  /* kartu nilai sedang tampil: Enter = lanjut, Esc = tetap; tombol lain diabaikan agar nilai tidak berubah */
+  if(HASIL){
+    e.preventDefault();
+    if(e.key==='Enter') lanjutHasil(); else if(e.key==='Escape') tutupHasil();
+    return;
+  }
   var kd=getKunci(false); if(!kd) return;
   if(e.key==='/'){ e.preventDefault(); fokusCari(); return; }
   if(!siswaAktif()) return;
