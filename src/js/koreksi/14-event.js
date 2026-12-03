@@ -6,6 +6,7 @@ sec.addEventListener('change',function(e){
     lsSet_(SEL_KEY,JSON.stringify({mapel:K.mapel,kelas:K.kelas})); render(); return;
   }
   if(t.id==='kkFilter'){ K.filter=!!t.checked; daftarSiswa(); return; }
+  if(t.id==='kkAutoBag'){ K.autoBag=!!t.checked; try{ lsSet_(AUTO_BAG_KEY, K.autoBag?'1':'0'); }catch(err){} t.blur(); return; }
   if(t.id==='kkAuto'){ K.auto=!!t.checked; try{ lsSet_(AUTO_KEY, K.auto?'1':'0'); }catch(err){} return; }
   if(t.id==='kkN'){
     var kd=getKunci(true); kd.n=Math.max(1,Math.min(100,parseInt(t.value,10)||kd.n)); kd.a=pad(kd.a,kd.n,'-'); simpan(); render(); return;

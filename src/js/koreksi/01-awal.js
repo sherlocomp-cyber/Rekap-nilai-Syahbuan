@@ -22,6 +22,7 @@
    - Tombol Urungkan (maks 30 langkah, A/B/C).
    - Bagian A: opsi "Kosong = salah" (Spasi atau tombol A) untuk soal yang tidak dijawab siswa; terhitung sudah dinilai dan salah.
    - Bagian A selesai -> otomatis buka bagian berikutnya yang belum selesai (B, lalu C) untuk siswa yang sama (B selesai -> C).
+   - Pindah otomatis antar bagian (dua butir di bawah dan B selesai -> C) bisa dimatikan lewat centang; default aktif.
    - Klik/cari siswa baru -> otomatis mulai dari bagian yang belum selesai (A, lalu B, lalu C). Tombol sebelumnya/berikutnya
      dan pindah otomatis tetap di bagian yang sedang dibuka.
    - Analisis Soal: persentase tuntas per soal + pilihan salah terbanyak (A), soal tersulit.
@@ -39,7 +40,9 @@ if(typeof DB === 'undefined' || typeof PAGES === 'undefined' || document.getElem
 
 var SEL_KEY = 'appRekapNilaiSekolah_v2_koreksiSel';
 var AUTO_KEY = 'rn_kk_auto2';
+var AUTO_BAG_KEY = 'rn_kk_autobag'; /* pindah otomatis antar bagian A/B/C; belum pernah diatur = aktif */
 var BOBOT_B = 2; /* poin maksimal per soal Bagian B (pilihan 0, 1, 2) */
-var K = { ujian:'', mapel:'', kelas:'', siswaId:'', pos:0, panel:'', bag:'A', auto:false, filter:false, cari:'', f:-1 };
+var K = { ujian:'', mapel:'', kelas:'', siswaId:'', pos:0, panel:'', bag:'A', auto:false, autoBag:true, filter:false, cari:'', f:-1 };
 try{ K.auto = (typeof lsGet_==='function' ? lsGet_(AUTO_KEY) : null) === '1'; }catch(e){}
+try{ K.autoBag = (typeof lsGet_==='function' ? lsGet_(AUTO_BAG_KEY) : null) !== '0'; }catch(e){}
 

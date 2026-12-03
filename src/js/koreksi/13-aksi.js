@@ -9,7 +9,7 @@ function pilihSiswa(id,tetapBag){
   K.siswaId=id; K.f=-1;
   /* klik/cari siswa baru: otomatis mulai dari bagian yang belum selesai (A -> B -> C).
      Semua selesai = tetap di bagian sekarang. tetapBag=true (navigasi otomatis/sebelah) = jangan pindah bagian. */
-  if(!tetapBag){ var bg=bagBelum(kd,id,'A'); if(bg) K.bag=bg; }
+  if(K.autoBag && !tetapBag){ var bg=bagBelum(kd,id,'A'); if(bg) K.bag=bg; }
   if(K.cari){ K.cari=''; var ci=$('kkCari'); if(ci) ci.value=''; }
   try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
   var jw=jawabSiswa(id,kd.n), i=jw.indexOf('-');
@@ -29,9 +29,10 @@ function jawab(huruf){
 /* Bagian A selesai -> otomatis buka bagian berikutnya yang belum selesai (B, lalu C) untuk siswa yang SAMA.
    Jeda singkat supaya jawaban terakhir sempat terlihat. Batal bila pengguna sudah pindah siswa/bagian. */
 function lanjutDariA(id){
+  if(!K.autoBag) return;
   setTimeout(function(){
     var kd=getKunci(false);
-    if(!kd || K.siswaId!==id || K.bag!=='A') return;
+    if(!K.autoBag || !kd || K.siswaId!==id || K.bag!=='A') return;
     var bg=bagBelum(kd,id,'B'); if(!bg) return;
     K.bag=bg; K.f=-1; panelKoreksi(); daftarSiswa();
     try{ var pn=$('kkPanel'); if(pn) pn.scrollIntoView({block:'start'}); }catch(e){}
@@ -81,10 +82,10 @@ function sebelah(arah){
 /* lanjut otomatis setelah soal terakhir sebuah bagian terisi (jeda singkat supaya hasil sempat terlihat) */
 function autoLanjut(bag,id){
   /* Selesai Bagian B -> otomatis buka tab Bagian C SISWA YANG SAMA (tidak pindah siswa) */
-  if(bag==='B'){
+  if(bag==='B' && K.autoBag){
     setTimeout(function(){
       var kd=getKunci(false);
-      if(!kd || K.siswaId!==id || K.bag!=='B' || !nBag(kd,'C')) return;
+      if(!K.autoBag || !kd || K.siswaId!==id || K.bag!=='B' || !nBag(kd,'C')) return;
       K.bag='C'; K.f=-1; panelKoreksi(); daftarSiswa();
       try{ var pn=$('kkPanel'); if(pn) pn.scrollIntoView({block:'start'}); }catch(e){}
     },450);
@@ -101,19 +102,20 @@ function beriSkor(j,idxSkor,paksa){
   var p=idxSkor.split(':'), i=parseInt(p[0],10), v=p[1];
   var n=(j==='B'?itemsB(kd):itemsC(kd)).length; if(!(i>=0&&i<n)) return;
   if(j==='B' && bonusB(kd,i)){ toast('Soal '+itemsB(kd)[i].no+' diset Bonus (nilai penuh untuk semua siswa). Matikan Bonus dulu untuk menilai manual.'); return; }
+  var sudahSelesai=selesaiBag(kd,s.id,j); /* mengoreksi ulang bagian yang sudah lengkap tidak memicu pindah otomatis */
   var prev=skorStrRaw(j,s.id,n), lama=prev.charAt(i), baru=(!paksa && lama===v)?'-':v;
   pushUndo({kind:'skor', j:j, key:kJawab(), id:s.id, prev:prev, bag:j, waktu:snapW(j,s.id)});
   if(baru!=='-') catatWaktu(s.id, prev.replace(/-/g,'')==='', j);
   setSkor(j,s.id,n,i,baru);
-  /* fokus manual pindah ke soal kosong berikutnya (atau kembali otomatis bila tidak ada) */
+  /* fokus manual (panah atas/bawah): lanjut berurutan ke nomor berikutnya walau sudah terisi, seperti Bagian A.
+     Soal Bonus dilewati; lewat soal terakhir = kembali otomatis ke soal kosong pertama. Skor dihapus = tetap di soal itu. */
   if(K.f>=0){
-    var sb=skorStr(j,s.id,n), nx=-1, q;
-    for(q=i+1;q<n;q++) if(sb.charAt(q)==='-'){ nx=q; break; }
-    if(nx<0) for(q=0;q<i;q++) if(sb.charAt(q)==='-'){ nx=q; break; }
-    K.f=nx;
+    var nx=i;
+    if(baru!=='-'){ nx=i+1; while(j==='B' && nx<n && bonusB(kd,nx)) nx++; }
+    K.f=nx<n?nx:-1;
   }
   simpan(); segarkan();
-  if(baru!=='-' && selesaiBag(kd,s.id,j)) autoLanjut(j,s.id);
+  if(!sudahSelesai && selesaiBag(kd,s.id,j)) autoLanjut(j,s.id);
 }
 /* Bagian B: isi semua soal yang masih kosong dengan nilai maksimal */
 function isiKosongB(){
