@@ -20,6 +20,7 @@ function jawab(huruf){
   var kd=getKunci(false), s=siswaAktif(); if(!kd||!s||K.pos>=kd.n) return;
   var jw=jawabSiswa(s.id,kd.n), sebelum=hitung(kd,jw).terisi;
   pushUndo(snapA(s,jw));
+  catatUrut(s.id);
   catatWaktu(s.id, jw.replace(/-/g,'')==='');
   getJawab()[s.id]=jw.slice(0,K.pos)+huruf+jw.slice(K.pos+1);
   K.pos++; simpan(); segarkan();
@@ -42,6 +43,7 @@ function mundur(){
   var kd=getKunci(false), s=siswaAktif(); if(!kd||!s||K.pos<=0) return;
   var jw=jawabSiswa(s.id,kd.n);
   pushUndo(snapA(s,jw));
+  if(adaNilai(s.id)) catatUrut(s.id);
   K.pos--;
   getJawab()[s.id]=jw.slice(0,K.pos)+'-'+jw.slice(K.pos+1);
   simpan(); segarkan();
@@ -105,6 +107,7 @@ function beriSkor(j,idxSkor,paksa){
   var sudahSelesai=selesaiBag(kd,s.id,j); /* mengoreksi ulang bagian yang sudah lengkap tidak memicu pindah otomatis */
   var prev=skorStrRaw(j,s.id,n), lama=prev.charAt(i), baru=(!paksa && lama===v)?'-':v;
   pushUndo({kind:'skor', j:j, key:kJawab(), id:s.id, prev:prev, bag:j, waktu:snapW(j,s.id)});
+  if(baru!=='-') catatUrut(s.id);
   if(baru!=='-') catatWaktu(s.id, prev.replace(/-/g,'')==='', j);
   setSkor(j,s.id,n,i,baru);
   /* fokus manual (panah atas/bawah): lanjut berurutan ke nomor berikutnya walau sudah terisi, seperti Bagian A.
@@ -124,6 +127,7 @@ function isiKosongB(){
   var tampil=skorStr('B',s.id,n), prev=skorStrRaw('B',s.id,n);
   if(tampil.indexOf('-')<0){ toast('Semua soal sudah terisi.'); return; }
   pushUndo({kind:'skor', j:'B', key:kJawab(), id:s.id, prev:prev, bag:'B', waktu:snapW('B',s.id)});
+  catatUrut(s.id);
   catatWaktu(s.id, prev.replace(/-/g,'')==='', 'B');
   for(var i=0;i<n;i++) if(tampil.charAt(i)==='-') setSkor('B',s.id,n,i,String(BOBOT_B));
   simpan(); segarkan(); autoLanjut('B',s.id);

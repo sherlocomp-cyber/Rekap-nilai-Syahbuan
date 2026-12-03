@@ -19,6 +19,50 @@ function detikWaktu(id, selesai, bag){
   return r.d + (selesai ? 0 : Math.min((Date.now()-r.t)/1000,IDLE_MAX));
 }
 function snapW(bag,id){ var w=getWaktu(bag)[id]; return w?{d:w.d,t:w.t}:null; }
+/* ---------- Urutan pengoreksian ----------
+   DB.koreksi.urut = {key:{siswaId:waktu pertama kali dinilai}}. Mengoreksi ulang tidak mengubahnya.
+   Catatan tidak pernah dihapus (agar aman saat sinkron): siswa yang nilainya kosong lagi tidak diberi nomor,
+   dan mendapat waktu baru saat dinilai lagi. */
+function adaNilai(id){
+  if(/[^-]/.test(String(getJawab()[id]||''))) return true;
+  return ['B','C'].some(function(bg){ var st=ensure()['skor'+bg][kJawab()]; return !!st && /[^-]/.test(String(st[id]||'')); });
+}
+/* waktu pertama dinilai; data lama (belum tercatat) diperkirakan dari waktu koreksi: waktu terakhir - durasi */
+function waktuUrut(id){
+  if(!adaNilai(id)) return null;
+  var st=ensure().urut[kJawab()];
+  if(st && st[id]) return st[id];
+  var min=null;
+  ['A','B','C'].forEach(function(bg){
+    var r=getWaktu(bg)[id]; if(!r||!r.t) return;
+    var t=Math.round(r.t-(r.d||0)*1000); if(min===null||t<min) min=t;
+  });
+  return min;
+}
+/* dipanggil SEBELUM nilai dan waktu diubah */
+function catatUrut(id){
+  var semua=ensure().urut, key=kJawab(); if(!semua[key]) semua[key]={};
+  if(!adaNilai(id)){ semua[key][id]=Date.now(); return; }
+  if(!semua[key][id]){ var t=waktuUrut(id); if(t) semua[key][id]=t; }
+}
+/* {siswaId: nomor urut koreksi mulai 1} */
+function nomorUrut(){
+  var a=[], out={};
+  siswaList().forEach(function(s,i){ var t=waktuUrut(s.id); if(t) a.push({id:s.id,t:t,i:i}); });
+  a.sort(function(x,y){ return x.t-y.t || x.i-y.i; });
+  a.forEach(function(x,n){ out[x.id]=n+1; });
+  return out;
+}
+/* daftar siswa sesuai pilihan urutan: [{s, absen, ke}]; yang belum dikoreksi selalu di bawah, urut absen */
+function siswaTerurut(){
+  var no=nomorUrut(), arah=K.urut==='akhir'?-1:1;
+  var a=siswaList().map(function(s,i){ return {s:s, absen:i+1, ke:no[s.id]||0}; });
+  if(K.urut==='absen') return a;
+  return a.sort(function(x,y){
+    if(!x.ke || !y.ke) return (x.ke?0:1)-(y.ke?0:1) || x.absen-y.absen;
+    return (x.ke-y.ke)*arah;
+  });
+}
 function fmtWaktu(sec){
   if(sec==null) return '–';
   sec=Math.round(sec); var m=Math.floor(sec/60), d=sec%60;

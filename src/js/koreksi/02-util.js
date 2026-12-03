@@ -12,6 +12,7 @@ function ensure(){
   if(!DB.koreksi.waktuC || typeof DB.koreksi.waktuC!=='object') DB.koreksi.waktuC = {};
   if(!DB.koreksi.skorB || typeof DB.koreksi.skorB!=='object') DB.koreksi.skorB = {};
   if(!DB.koreksi.skorC || typeof DB.koreksi.skorC!=='object') DB.koreksi.skorC = {};
+  if(!DB.koreksi.urut || typeof DB.koreksi.urut!=='object') DB.koreksi.urut = {};
   return DB.koreksi;
 }
 function kelasObj(){ return DB.kelasList.find(function(k){return k.id===K.kelas;}); }

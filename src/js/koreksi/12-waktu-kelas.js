@@ -44,16 +44,17 @@ function kartuWaktu(kd){
 }
 function tabelHasil(){
   var kd=getKunci(false), el=$('kkHasil'); if(!el||!kd) return;
-  var rows=siswaList().map(function(s,i){
+  var rows=siswaTerurut().map(function(x){
+    var s=x.s;
     var r=hitung(kd,jawabSiswa(s.id,kd.n)), rb=ringkasBC('B',kd,s.id), rc=ringkasBC('C',kd,s.id), ak=nilaiAkhirSiswa(kd,s.id);
     function wk(bg){
       if(!nBag(kd,bg)) return '–';
       var done=selesaiBag(kd,s.id,bg), dt=detikWaktu(s.id,done,bg);
       return dt==null?'–':fmtWaktu(dt)+(done?'':' …');
     }
-    return '<tr><td>'+(i+1)+'</td><td>'+esc(s.nama)+'</td><td>'+(r.terisi?r.benar+' / '+kd.n:'–')+'</td><td>'+(r.terisi?nilaiA(r.benar,kd.n):'–')+'</td><td>'+(rb.terisi?rb.nilai:'–')+'</td><td>'+(rc.terisi?rc.nilai:'–')+'</td><td><b>'+(ak?ak.akhir:'–')+'</b></td><td>'+wk('A')+'</td><td>'+wk('B')+'</td><td>'+wk('C')+'</td></tr>';
+    return '<tr><td>'+x.absen+'</td><td>'+(x.ke||'–')+'</td><td>'+esc(s.nama)+'</td><td>'+(r.terisi?r.benar+' / '+kd.n:'–')+'</td><td>'+(r.terisi?nilaiA(r.benar,kd.n):'–')+'</td><td>'+(rb.terisi?rb.nilai:'–')+'</td><td>'+(rc.terisi?rc.nilai:'–')+'</td><td><b>'+(ak?ak.akhir:'–')+'</b></td><td>'+wk('A')+'</td><td>'+wk('B')+'</td><td>'+wk('C')+'</td></tr>';
   }).join('');
-  el.innerHTML=kartuWaktu(kd)+'<div class="card kk-hasil"><h3 style="margin:0 0 6px;">Hasil Koreksi</h3><div class="table-wrap"><table><thead><tr><th>No</th><th>Nama</th><th>Benar A</th><th>Nilai A</th><th>Nilai B</th><th>Nilai C</th><th>Nilai Akhir</th><th>Waktu A</th><th>Waktu B</th><th>Waktu C</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  el.innerHTML=kartuWaktu(kd)+'<div class="card kk-hasil"><h3 style="margin:0 0 6px;">Hasil Koreksi</h3><div class="table-wrap"><table><thead><tr><th>No</th><th>Urutan Koreksi</th><th>Nama</th><th>Benar A</th><th>Nilai A</th><th>Nilai B</th><th>Nilai C</th><th>Nilai Akhir</th><th>Waktu A</th><th>Waktu B</th><th>Waktu C</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<div class="btn-row" style="margin-top:10px;"><button class="btn" id="kkKirim">Terapkan Nilai A, B &amp; C ke menu Nilai UTS/STS</button></div>'+
     '<div class="kk-info">Hanya bagian yang sudah ada isinya yang dikirim. Nilai dibulatkan ke bilangan bulat karena pilihan di tabel UTS/STS berupa angka bulat. Nilai Akhir = total A+B+C ÷ (maks × 3) × 100, sama seperti di menu UTS/STS (katrol dihitung di sana).</div></div>'+
     analisisSoal(kd);

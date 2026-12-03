@@ -5,6 +5,7 @@ sec.addEventListener('change',function(e){
     K.mapel=$('kkMapel').value; K.kelas=$('kkKelas').value; K.siswaId=''; K.pos=0; UNDO=[];
     lsSet_(SEL_KEY,JSON.stringify({mapel:K.mapel,kelas:K.kelas})); render(); return;
   }
+  if(t.id==='kkUrut'){ K.urut=t.value; try{ lsSet_(URUT_KEY, K.urut); }catch(err){} t.blur(); daftarSiswa(); tabelHasil(); return; }
   if(t.id==='kkFilter'){ K.filter=!!t.checked; daftarSiswa(); return; }
   if(t.id==='kkAutoBag'){ K.autoBag=!!t.checked; try{ lsSet_(AUTO_BAG_KEY, K.autoBag?'1':'0'); }catch(err){} t.blur(); return; }
   if(t.id==='kkAuto'){ K.auto=!!t.checked; try{ lsSet_(AUTO_KEY, K.auto?'1':'0'); }catch(err){} return; }
