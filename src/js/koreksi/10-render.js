@@ -182,6 +182,7 @@ function panelKoreksi(){
   h+='<div class="kk-tools"><button class="btn secondary" id="kkUndo"'+(undoIdx()>=0?'':' disabled')+'>↶ Urungkan</button>'+
      (K.bag==='B' && rB.n && rB.terisi<rB.n ? '<button class="btn secondary" id="kkBSemua">✓ Sisanya Benar ('+BOBOT_B+')</button>' : '')+'</div>';
   h+=(K.bag==='B')?bodyB(kd,s):(K.bag==='C')?bodyC(kd,s):bodyA(kd,s);
+  h+='<label class="kk-auto"><input type="checkbox" id="kkAutoBag"'+(K.autoBag?' checked':'')+'> Pindah otomatis antar bagian (A → B → C)</label>';
   if(K.bag!=='A'){
     h+='<div class="kk-nav" style="grid-template-columns:1fr;"><button class="btn" id="kkNextBag">🔍 Pilih siswa lain (Enter)</button></div>'+
        '<label class="kk-auto"><input type="checkbox" id="kkAuto"'+(K.auto?' checked':'')+'> Pindah otomatis ke siswa berikutnya urut daftar (tidak disarankan bila koreksi tidak berurutan)</label>';
