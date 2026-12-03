@@ -7,8 +7,13 @@ Aplikasi rekap nilai sekolah (satu berkas HTML) yang dibungkus menjadi aplikasi 
 ```
 .
 ├── src/
-│   └── index.html            # Aplikasi utama (edit di sini)
+│   ├── index.html            # Kerangka: daftar @include sesuai urutan
+│   ├── html/                 # Header, navigasi, dan satu berkas per halaman
+│   ├── css/                  # Gaya per bagian
+│   └── js/                   # fitur/, inti/, sinkron/, ui/, data/, koreksi/
 ├── scripts/
+│   ├── rakit.mjs             # Gabungkan src/ menjadi satu HTML
+│   ├── cek.mjs               # Periksa kelengkapan berkas & sintaks
 │   ├── prepare.mjs           # Unduh library/font CDN agar jalan offline, sisipkan shim
 │   ├── android-shim.js       # Perbaikan tombol unduh/ekspor di WebView Android
 │   ├── after-add-android.mjs # Pasang ikon, layar penuh & zoom
@@ -47,7 +52,7 @@ Alternatif: tab **Actions** → run terbaru → artifact **rekap-nilai-apk** (be
 
 ## Mengubah aplikasi
 
-Edit `src/index.html`, commit ke `main`, lalu tunggu workflow membuat APK dan situs baru.
+Edit berkas fitur di `src/` (peta fitur ada di [CLAUDE.md](CLAUDE.md)), jalankan `npm run cek`, commit ke `main`, lalu tunggu workflow membuat APK dan situs baru.
 
 ## Build lokal (opsional)
 

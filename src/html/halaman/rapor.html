@@ -1,0 +1,70 @@
+
+  <!-- ================= RAPOR RINGKAS (SEMUA MAPEL PER SISWA) ================= -->
+  <section class="page" id="page-rapor">
+    <div class="card">
+      <h2>Rapor Ringkas per Kelas</h2>
+      <div class="sub">Rekap nilai semua mapel dalam satu kelas. Atur sendiri nilai ujian (UTS/UAS), nilai TP, kolom yang tampil, dan cara menghitung nilai akhir di bagian "Atur Penilaian Rapor".</div>
+      <div class="row">
+        <div class="field"><label>Kelas</label><select id="raporKelas"></select></div>
+        <div class="field"><label>Tampilan</label><select id="raporMode"><option value="ringkas">Semua mapel (1 kolom per mapel)</option><option value="detail">Detail 1 mapel (semua penilaian)</option></select></div>
+        <div class="field" id="raporFNilai"><label>Nilai yang ditampilkan</label><select id="raporNilai"></select></div>
+        <div class="field" id="raporFMapel" style="display:none;"><label>Mapel</label><select id="raporMapel"></select></div>
+        <div class="field" style="max-width:240px;"><label>Cari Nama Siswa</label><input type="text" id="raporCariSiswa" placeholder="ketik nama siswa..."></div>
+      </div>
+      <details class="settings-block" id="raporAtur" style="margin-top:10px;">
+        <summary>Atur Penilaian Rapor</summary>
+        <div id="raporAturBody" style="margin-top:10px;"></div>
+      </details>
+      <div class="btn-row">
+        <button class="btn secondary" id="btnRaporExportExcel">Excel</button>
+        <button class="btn secondary" id="btnRaporExportPDF">PDF</button>
+      </div>
+    </div>
+    <div class="card" id="isiTplCard">
+      <h2>Isi Template Excel (SAS &amp; Sumatif)</h2>
+      <div class="sub">Unggah template Excel (satu atau banyak mapel sekaligus). Kelas &amp; mapel dikenali otomatis dari sel "Kelas/Mapel" di template. Kolom <strong>Nilai</strong> diisi dari nama siswa: sheet <strong>SAS</strong> dari nilai ujian, sheet <strong>SUM</strong> dari nilai TP. Di sheet SUM, <strong>Materi</strong> dan <strong>KKTP</strong> juga bisa diisi. Bagian lain file tidak diubah sama sekali.</div>
+      <div class="row">
+        <div class="field"><label>Template Excel (.xlsx)</label><input type="file" id="isiTplFile" accept=".xlsx" multiple></div>
+        <div class="field"><label>Sumber nilai TP (bawaan semua SUM)</label><select id="isiTplSumber"><option value="harian">Nilai harian</option><option value="otomatis">Otomatis (dari katrol ujian)</option><option value="keduanya">Keduanya (dirata-rata)</option></select></div>
+        <div class="field" style="max-width:200px;"><label>Pembulatan</label><select id="isiTplBulat"><option value="1">Bilangan bulat</option><option value="0">2 desimal</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Sheet SUM yang diisi</label><input type="text" id="isiTplSum" placeholder="kosong = semua. Contoh: 3-5 atau 3,4,7"></div>
+        <div class="field"><label>Penomoran TP</label><select id="isiTplNomor"><option value="nomor">Sesuai nomor sheet (SUM 3 ← TP 3)</option><option value="urut">Berurutan dari TP 1 (sheet pertama yang diisi ← TP 1)</option></select></div>
+      </div>
+      <div class="rk-cek">
+        <label><input type="checkbox" id="isiTplSAS" checked> Isi sheet SAS</label>
+        <label><input type="checkbox" id="isiTplLewati" checked> Lewati sheet yang kolom Nilainya sudah terisi</label>
+        <label><input type="checkbox" id="isiTplNama" checked> Isi Nama sheet SUM (SUM 3 diisi "SUM 3")</label>
+        <label><input type="checkbox" id="isiTplMateri" checked> Isi Materi &amp; KKTP di sheet SUM</label>
+      </div>
+      <div class="row">
+        <div class="field" style="max-width:200px;"><label>Nilai KKTP</label><input type="text" id="isiTplKKTP" value="70" maxlength="10"></div>
+      </div>
+      <details class="settings-block" id="srcBox" style="margin-top:8px;">
+        <summary>Sumber nilai TP per sheet SUM</summary>
+        <div style="margin-top:10px;">
+          <small class="hint" style="display:block;margin-bottom:8px;">Pilih sumber nilai TP untuk masing-masing sheet SUM. "Ikuti bawaan" memakai pilihan di atas.</small>
+          <div id="isiTplSrcList"></div>
+        </div>
+      </details>
+      <details class="settings-block" id="mtBox" style="margin-top:8px;">
+        <summary>Daftar Materi per TP</summary>
+        <div style="margin-top:10px;">
+          <small class="hint" style="display:block;margin-bottom:8px;">Materi TP ke-n diisikan ke kotak Materi pada sheet SUM yang memakai TP ke-n. Daftar ini berlaku untuk semua kelas paralel pada tingkat yang sama (mis. materi 4A Bahasa Arab otomatis sama untuk 4B) dan tersimpan otomatis.</small>
+          <div class="row">
+            <div class="field"><label>Kelas (menentukan tingkat)</label><select id="mtKelas"></select></div>
+            <div class="field"><label>Mapel</label><select id="mtMapel"></select></div>
+          </div>
+          <div id="mtList"></div>
+        </div>
+      </details>
+      <small class="hint" style="display:block;margin-top:6px;">Nilai ujian mengikuti pilihan ujian &amp; jenis nilai (katrol/akhir) di "Atur Penilaian Rapor". Jumlah TP yang tersedia juga mengikuti pengaturan itu. Sel yang nilainya belum ada dibiarkan kosong.</small>
+      <div class="btn-row"><button class="btn" id="btnIsiTpl">Isi Template &amp; Unduh</button></div>
+      <div id="isiTplLaporan" class="sub" style="margin-top:8px;"></div>
+    </div>
+    <div class="card">
+      <div class="scroll-hint">↔️ Geser tabel ke kanan untuk melihat kolom lainnya</div>
+      <div class="table-wrap"><table id="raporTable"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </section>

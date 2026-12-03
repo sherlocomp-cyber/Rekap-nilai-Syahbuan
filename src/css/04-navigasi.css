@@ -1,0 +1,58 @@
+/* ---------- 4. Navigasi ---------- */
+nav.tabs{position:static;display:block;}
+.sidebar-brand,.sidebar-nav{display:none;}
+
+/* Bar bawah (HP) */
+.mobile-bottom-nav{
+  position:fixed;z-index:90;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+  background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);
+  border-top:1px solid var(--garis);
+}
+.mobile-bottom-nav button{
+  display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:4px 2px 2px;border:0;background:transparent;
+  color:var(--abu);font-size:11px;font-weight:600;line-height:1.2;cursor:pointer;
+}
+.mobile-bottom-nav button>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mobile-bottom-nav .nav-icon{display:grid;place-items:center;width:54px;height:30px;border-radius:15px;transition:background .18s,color .18s;}
+.mobile-bottom-nav .nav-icon .ic{width:22px;height:22px;}
+.mobile-bottom-nav button.active{color:var(--hijau-tua);font-weight:700;}
+.mobile-bottom-nav button.active .nav-icon{background:var(--hijau-muda);color:var(--hijau-tua);}
+
+/* Lembar "Semua menu" */
+.more-sheet{
+  position:fixed;inset:auto 0 0 0;margin:0;width:auto;max-width:none;max-height:82vh;overflow:auto;
+  padding:10px 16px calc(24px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;
+  background:var(--kartu);color:var(--teks);box-shadow:var(--shadow-pop);
+}
+.more-sheet:not(:popover-open){display:none;}
+.more-sheet:popover-open{animation:sheetUp .24s cubic-bezier(.2,.8,.2,1);}
+.more-sheet::backdrop{background:var(--scrim);}
+@keyframes sheetUp{from{transform:translateY(24px);opacity:0;}to{transform:none;opacity:1;}}
+.sheet-handle{width:38px;height:4px;border-radius:2px;background:var(--garis-strong);margin:0 auto 12px;}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px;}
+.sheet-head strong{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em;}
+.sheet-head span{display:block;font-size:12.5px;color:var(--abu);}
+.sheet-close{flex:0 0 auto;width:34px;height:34px;border:0;border-radius:50%;background:var(--surface-2);color:var(--abu);font-size:20px;line-height:1;cursor:pointer;}
+.sheet-close:hover{color:var(--teks);}
+.sheet-group{padding-top:8px;}
+.sheet-group h3{font-size:12px;font-weight:700;color:var(--abu);padding:6px 4px;}
+.sheet-group button{
+  display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 8px;border:0;border-radius:var(--r-md);
+  background:transparent;color:var(--teks);font-size:14px;font-weight:600;text-align:left;cursor:pointer;
+}
+.sheet-group button:hover,.sheet-group button:active{background:var(--surface-2);}
+.sheet-group button .ic{width:20px;height:20px;color:var(--hijau);}
+.sheet-group button>span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--hijau-muda);}
+
+/* Pemilih tombol kustom */
+#navPickerOverlay{position:fixed;inset:0;z-index:320;display:flex;align-items:flex-end;justify-content:center;padding:12px;background:var(--scrim);}
+.np-box{width:100%;max-width:420px;background:var(--kartu);border:1px solid var(--garis);border-radius:var(--r-2xl);padding:18px;box-shadow:var(--shadow-pop);}
+.np-head{font-size:16px;font-weight:700;}
+.np-sub{font-size:12.5px;color:var(--abu);margin:2px 0 12px;}
+.np-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.np-grid button{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;border:1px solid var(--garis);border-radius:var(--r-md);background:var(--kartu);color:var(--teks);font-size:13px;font-weight:600;cursor:pointer;text-align:left;}
+.np-grid button .ic{color:var(--hijau);}
+.np-grid button.sel{border-color:var(--hijau);background:var(--hijau-muda);color:var(--hijau-tua);}
+.np-close{width:100%;margin-top:12px;min-height:44px;border:0;border-radius:var(--r-md);background:var(--surface-2);color:var(--teks);font-size:13.5px;font-weight:600;cursor:pointer;}
+

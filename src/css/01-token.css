@@ -1,0 +1,96 @@
+/* ==========================================================================
+   REKAP NILAI — sistem desain
+   Satu lapisan, tanpa timpa-menimpa. Urutan: token → dasar → kerangka →
+   komponen → halaman → responsif → cetak.
+   ========================================================================== */
+
+/* ---------- 1. Token ---------- */
+:root{
+  color-scheme:light;
+  --font:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+
+  --bg:#F2F5F3; --kartu:#FFFFFF; --surface-2:#F7F9F8; --input-bg:#FFFFFF; --item-bg:#F7F9F8;
+  --teks:#0F1C17; --abu:#5A6A63; --placeholder:#8A9A93;
+  --garis:#E2E8E4; --garis-strong:#C9D3CE;
+
+  --hijau:#0B7A5F; --hijau-hover:#096650; --hijau-tua:#065441; --hijau-muda:#E5F3EE; --on-hijau:#FFFFFF;
+  --merah:#C2362B; --merah-muda:#FCEAE8;
+  --kuning:#A66A0A; --kuning-muda:#FDF1DC;
+  --biru:#2457D6; --biru-muda:#E8EFFD;
+  --accent:#C98A12;
+  --ok-text:#0B7A5F; --bad-text:#C2362B; --warn-text:#A66A0A;
+
+  --pill-hijau-bg:#E1F3EC; --pill-hijau-fg:#075E49;
+  --pill-merah-bg:#FCE9E6; --pill-merah-fg:#A82A20;
+  --pill-abu-bg:#EBF0ED;   --pill-abu-fg:#46554E;
+
+  --toast-bg:#16231E; --toast-fg:#F0F6F3;
+  --glass:rgba(242,245,243,.88);
+  --scrim:rgba(10,20,16,.46);
+
+  --shadow-xs:0 1px 2px rgba(15,28,23,.06);
+  --shadow-sm:0 1px 3px rgba(15,28,23,.08),0 1px 2px rgba(15,28,23,.04);
+  --shadow-pop:0 16px 40px -10px rgba(15,28,23,.28),0 2px 8px rgba(15,28,23,.08);
+  --ring:0 0 0 3px rgba(11,122,95,.22);
+
+  --hero-1:#0A5C48; --hero-2:#0E7D62;
+
+  --r-sm:8px; --r-md:10px; --r-lg:14px; --r-xl:18px; --r-2xl:22px; --r-pill:999px;
+  --side-w:248px; --nav-h:62px;
+
+  --text:var(--teks); --text-muted:var(--abu);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0C1210; --kartu:#131B18; --surface-2:#18221E; --input-bg:#101714; --item-bg:#16201C;
+  --teks:#E7F0EC; --abu:#93A59D; --placeholder:#6E8078;
+  --garis:#232F2A; --garis-strong:#33443D;
+  --hijau:#2DB890; --hijau-hover:#43C9A1; --hijau-tua:#8EE3C6; --hijau-muda:#12302A; --on-hijau:#04140F;
+  --merah:#FF8074; --merah-muda:#3A1D19;
+  --kuning:#E8B65A; --kuning-muda:#33270F;
+  --biru:#7FA6FF; --biru-muda:#16233F;
+  --accent:#E8B65A;
+  --ok-text:#5FDDB5; --bad-text:#FF8F84; --warn-text:#EDBE6A;
+  --pill-hijau-bg:#123A2F; --pill-hijau-fg:#7FE3BE;
+  --pill-merah-bg:#3D1F1A; --pill-merah-fg:#FF9D91;
+  --pill-abu-bg:#222D28;   --pill-abu-fg:#B5C6BE;
+  --toast-bg:#E9F2EE; --toast-fg:#10201A;
+  --glass:rgba(12,18,16,.86);
+  --scrim:rgba(0,0,0,.62);
+  --shadow-xs:0 1px 2px rgba(0,0,0,.4);
+  --shadow-sm:0 1px 3px rgba(0,0,0,.45);
+  --shadow-pop:0 16px 40px -10px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.4);
+  --ring:0 0 0 3px rgba(45,184,144,.30);
+  --hero-1:#0B3F33; --hero-2:#0F5E49;
+}
+:root[data-theme="dark"][data-amoled="1"]{
+  --bg:#000; --kartu:#0A0E0C; --surface-2:#101613; --input-bg:#070A09; --item-bg:#0D1210;
+  --garis:#1A2420; --garis-strong:#2A3A33; --glass:rgba(0,0,0,.86);
+  --hero-1:#06261F; --hero-2:#0B4637;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    color-scheme:dark;
+    --bg:#0C1210; --kartu:#131B18; --surface-2:#18221E; --input-bg:#101714; --item-bg:#16201C;
+    --teks:#E7F0EC; --abu:#93A59D; --placeholder:#6E8078;
+    --garis:#232F2A; --garis-strong:#33443D;
+    --hijau:#2DB890; --hijau-hover:#43C9A1; --hijau-tua:#8EE3C6; --hijau-muda:#12302A; --on-hijau:#04140F;
+    --merah:#FF8074; --merah-muda:#3A1D19;
+    --kuning:#E8B65A; --kuning-muda:#33270F;
+    --biru:#7FA6FF; --biru-muda:#16233F;
+    --accent:#E8B65A;
+    --ok-text:#5FDDB5; --bad-text:#FF8F84; --warn-text:#EDBE6A;
+    --pill-hijau-bg:#123A2F; --pill-hijau-fg:#7FE3BE;
+    --pill-merah-bg:#3D1F1A; --pill-merah-fg:#FF9D91;
+    --pill-abu-bg:#222D28;   --pill-abu-fg:#B5C6BE;
+    --toast-bg:#E9F2EE; --toast-fg:#10201A;
+    --glass:rgba(12,18,16,.86);
+    --scrim:rgba(0,0,0,.62);
+    --shadow-xs:0 1px 2px rgba(0,0,0,.4);
+    --shadow-sm:0 1px 3px rgba(0,0,0,.45);
+    --shadow-pop:0 16px 40px -10px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.4);
+    --ring:0 0 0 3px rgba(45,184,144,.30);
+    --hero-1:#0B3F33; --hero-2:#0F5E49;
+  }
+}
+

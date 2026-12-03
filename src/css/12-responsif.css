@@ -1,0 +1,88 @@
+/* ---------- 12. Responsif ---------- */
+@media (max-width:600px){
+  select,input[type=text],input[type=number],input[type=date],input[type=month],input[type=password],input[type=url],textarea{font-size:16px;}
+  .card{padding:14px;}
+  .grid2{grid-template-columns:1fr;}
+  .scroll-hint{display:block;}
+  button.btn:not([style*="padding"]){min-height:42px;}
+  .btn-row .btn{flex:1 1 140px;}
+  .score-input,.table-wrap table select.score-input{width:70px;min-width:70px;}
+  .table-wrap table select{font-size:16px;padding:4px 18px;}
+  .kj-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px 12px;}
+  .dash-hero{padding:18px 16px;}
+  .dash-hero-text h2{font-size:21px;}
+  .dash-hero{flex-direction:column;gap:12px;}
+  .dash-hero-sync{align-self:flex-start;}
+  .dash-backup-row .btn{width:100%;}
+  .dash-kelas-row .nm{flex-basis:64px;}
+  .dash-period button,.filter-pill button{padding:0 10px;font-size:12.5px;}
+}
+@media (min-width:601px) and (max-width:899px){
+  main{padding-left:20px;padding-right:20px;}
+  .card{padding:20px;}
+}
+@media (min-width:700px){
+  .dash-stats{grid-template-columns:repeat(3,1fr);}
+}
+@media (min-width:900px){
+  body{padding-left:var(--side-w);}
+  header{padding:12px 32px;}
+  header h1{font-size:16px;}
+  header p{display:block;}
+  .header-mark{display:none;}
+  header .head-row{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"title status actions" "sub status actions";column-gap:16px;align-items:center;}
+  header .head-text{display:contents;}
+  .header-title-line{grid-area:title;}
+  header p{grid-area:sub;}
+  .header-status{grid-area:status;padding:6px 12px;border:1px solid var(--garis);border-radius:var(--r-pill);background:var(--kartu);}
+  .head-actions{grid-area:actions;}
+  main{padding:26px 32px 56px;}
+  .card{padding:20px 22px;}
+  .dash-hero{padding:26px 28px;}
+  .dash-hero-text h2{font-size:27px;}
+
+  .mobile-bottom-nav,.more-sheet{display:none!important;}
+  #fabBackup{bottom:22px;right:24px;}
+  .toast,.undo-bar{bottom:24px;}
+  .toast{left:calc(50% + var(--side-w)/2);}
+  .undo-bar{left:calc(50% + var(--side-w)/2);}
+  #tampilanPanel{top:64px;right:24px;}
+
+  nav.tabs{
+    position:fixed;z-index:60;top:0;bottom:0;left:0;width:var(--side-w);padding:18px 12px;overflow-y:auto;
+    background:var(--kartu);border-right:1px solid var(--garis);scrollbar-width:thin;
+  }
+  .sidebar-brand{display:flex;align-items:center;gap:11px;padding:2px 8px 20px;}
+  .sidebar-logo{width:36px;height:36px;border-radius:11px;font-size:13px;}
+  .sidebar-brand strong{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.2;}
+  .sidebar-brand span{display:block;font-size:12px;color:var(--abu);}
+  .sidebar-nav{display:flex;flex-direction:column;gap:2px;}
+  .sidebar-section-label{margin:16px 10px 6px;font-size:12px;font-weight:700;color:var(--abu);}
+  .sidebar-section-label:first-child{margin-top:0;}
+  .sidebar-nav button{
+    display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 10px;border:0;border-radius:var(--r-md);
+    background:transparent;color:var(--abu);font-size:13.5px;font-weight:600;text-align:left;cursor:pointer;
+    transition:background .14s,color .14s;
+  }
+  .sidebar-nav button:hover{background:var(--surface-2);color:var(--teks);}
+  .sidebar-nav button .nav-icon{display:grid;place-items:center;width:22px;height:22px;}
+  .sidebar-nav button.active{background:var(--hijau-muda);color:var(--hijau-tua);font-weight:700;}
+  .sidebar-nav button.active .ic{color:var(--hijau);}
+  .dash-hero{border-radius:var(--r-2xl);}
+}
+@media (min-width:900px) and (max-width:1099px){
+  :root{--side-w:76px;}
+  nav.tabs{padding:14px 10px;}
+  .sidebar-brand{justify-content:center;padding:2px 0 14px;}
+  .sidebar-brand>div:not(.sidebar-logo){display:none;}
+  .sidebar-section-label{height:1px;margin:10px 8px;font-size:0;background:var(--garis);}
+  .sidebar-nav button{justify-content:center;padding:0;min-height:44px;}
+  .sidebar-nav button>span:last-child{display:none;}
+}
+@media (min-width:1500px){
+  .dash-stats{grid-template-columns:repeat(6,1fr);}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}
+}
+

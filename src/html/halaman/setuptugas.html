@@ -1,0 +1,113 @@
+
+  <!-- ================= SETUP TUGAS ================= -->
+  <section class="page" id="page-setuptugas">
+    <div class="card">
+      <h2 id="tgFormTitle">Tambah Tugas Baru</h2>
+      <div class="row">
+        <div class="field"><label>Mata Pelajaran</label><select id="tgMapel"></select></div>
+        <div class="field"><label>Kelas (Paralel)</label><select id="tgKelompok"></select></div>
+        <div class="field"><label>Tujuan Pembelajaran (TP)</label>
+          <select id="tgTP"></select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:2;min-width:220px;"><label>Nama Tugas</label><input type="text" id="tgNama" placeholder="mis. Menulis huruf hijaiyah"></div>
+        <div class="field" style="max-width:150px;"><label>Nilai Maksimal</label><input type="number" id="tgNilaiMaks" value="100" min="1"></div>
+        <div class="field" style="max-width:170px;"><label>Tanggal Tugas</label><input type="date" id="tgTanggal"></div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:2;min-width:220px;"><label>Keterangan (opsional)</label><input type="text" id="tgKeterangan" placeholder="Catatan tambahan tugas"></div>
+      </div>
+      <div class="row">
+        <div class="field" style="max-width:200px;">
+          <label>Jenis Input Nilai</label>
+          <select id="tgJenis">
+            <option value="skala">Skala angka</option>
+            <option value="checklist">Ceklis</option>
+            <option value="predikat">Predikat (A+ s/d C-)</option>
+            <optgroup label="Angka">
+              <option value="angka">Angka bebas (0 s/d nilai maks)</option>
+              <option value="skorsoal">Jumlah benar dari N soal</option>
+            </optgroup>
+            <optgroup label="Pilihan cepat">
+              <option value="p_tiga">Ya / Sebagian / Tidak</option>
+              <option value="p_tuntas">Tuntas / Belum Tuntas</option>
+              <option value="p_hafalan">Hafalan (Lancar - Belum Hafal)</option>
+              <option value="p_kualitatif">Sangat Baik - Perlu Bimbingan</option>
+              <option value="p_huruf">Huruf A / B / C / D</option>
+              <option value="p_capaian">Capaian (SB / BSH / MB / BB)</option>
+              <option value="p_frekuensi">Sikap (Selalu - Belum Muncul)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field" id="tgSkalaBox" style="max-width:160px;">
+          <label>Rentang skala</label>
+          <select id="tgSkalaMax">
+            <option value="5">1 - 5</option>
+            <option value="10">1 - 10</option>
+            <option value="20">1 - 20</option>
+            <option value="100" selected>1 - 100</option>
+          </select>
+        </div>
+        <div class="field" id="tgChecklistBox" style="max-width:340px;display:none;">
+          <label>Nilai ceklis (skala 100)</label>
+          <div class="grid2">
+            <input type="number" id="tgChecklistNilai" placeholder="Jika dicentang" value="100" min="0" max="100">
+            <input type="number" id="tgChecklistNilaiTidak" placeholder="Jika tidak dicentang" value="0" min="0" max="100">
+          </div>
+        </div>
+        <div class="field" id="tgAngkaHint" style="display:none;max-width:340px;"><label>Angka bebas</label><div style="font-size:12px;color:var(--abu);">Ketik nilai langsung 0 s/d <b>Nilai Maksimal</b> di atas (boleh desimal). Dikonversi ke skala 100.</div></div>
+        <div class="field" id="tgJumlahSoalBox" style="display:none;max-width:200px;"><label>Jumlah soal</label><input type="number" id="tgJumlahSoal" value="10" min="1" max="1000"></div>
+        <div class="field" id="tgPilihanBox" style="display:none;flex:1 1 100%;"><label>Nilai tiap pilihan (skala 100, bisa diubah)</label><div id="tgPilihanInputs" style="display:flex;flex-wrap:wrap;gap:8px;"></div></div>
+        <div class="field" id="tgPredikatBox" style="display:none;max-width:340px;">
+          <label>Batas nilai predikat (skala 100)</label>
+          <div class="grid2">
+            <input type="number" id="tgPredikatBawah" placeholder="Batas bawah (C-)" value="60" min="0" max="100">
+            <input type="number" id="tgPredikatAtas" placeholder="Batas atas (A+)" value="100" min="0" max="100">
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field" style="max-width:300px;">
+          <label>Cara Penilaian</label>
+          <select id="tgModeNilai">
+            <option value="individu">Individu (nilai per siswa)</option>
+            <option value="kelompok">Kelompok (nilai sama tiap kelompok)</option>
+          </select>
+        </div>
+      </div>
+      <div id="tgKelompokSiswaBox" class="kj-box" style="display:none;">
+        <div class="kj-title">👥 Pengaturan Kelompok Siswa</div>
+        <small class="hint">Tentukan jumlah kelompok lalu pilih kelompok tiap siswa (atau klik "Bagi otomatis"). Saat nilai satu anggota diisi di menu Nilai Harian, seluruh anggota kelompok yang sama otomatis mendapat nilai yang sama. Siswa "Tanpa kelompok" tetap dinilai sendiri-sendiri.</small>
+        <div id="tgKelompokSiswaList"></div>
+      </div>
+      <small class="hint">Tugas dibuat untuk satu kelompok kelas paralel (mis. "Kelas 3") dan otomatis berlaku untuk semua kelas di kelompok itu (3A &amp; 3B). Atur kelompok tiap kelas di menu Pengaturan.</small>
+      <div class="btn-row">
+        <button class="btn" id="btnSimpanTugas">+ Simpan Tugas</button>
+        <button class="btn secondary" id="btnBatalEditTugas" style="display:none;">Batal Edit</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Daftar Tugas Tersimpan</h2>
+      <div class="row">
+        <div class="field" style="flex:1 1 100%;max-width:100%;"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input type="checkbox" id="filterTgIkuti" checked> Tampilkan hanya tugas sesuai Mapel &amp; Kelas yang dipilih di formulir atas</label></div>
+        <div class="field"><label>Filter Mapel</label><select id="filterTgMapel"><option value="">Semua</option></select></div>
+        <div class="field"><label>Filter Kelas (Paralel)</label><select id="filterTgKelompok"><option value="">Semua</option></select></div>
+        <div class="field"><label>Cari Nama Tugas</label><input type="text" id="filterTgCari" placeholder="ketik nama tugas..."></div>
+      </div>
+      <div class="row">
+        <div class="field" style="max-width:220px;">
+          <label>Urutkan</label>
+          <select id="filterTgUrutkan">
+            <option value="tanggal_terbaru">Tanggal terbaru</option>
+            <option value="tanggal_terlama">Tanggal terlama</option>
+            <option value="nama_az">Nama A-Z</option>
+            <option value="nama_za">Nama Z-A</option>
+            <option value="tp">Tujuan Pembelajaran</option>
+          </select>
+        </div>
+      </div>
+      <div id="tugasListBox"></div>
+    </div>
+  </section>

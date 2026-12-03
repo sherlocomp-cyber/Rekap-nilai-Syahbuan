@@ -1,0 +1,13 @@
+/* ---------- 5. Tombol cadangan ---------- */
+#fabBackup{position:fixed;z-index:80;right:14px;bottom:calc(var(--nav-h) + 14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+#fabBackup .fab-menu{display:none;flex-direction:column;align-items:flex-end;gap:8px;}
+#fabBackup .fab-menu.show{display:flex;animation:popIn .16s ease-out;}
+@keyframes popIn{from{opacity:0;transform:translateY(6px) scale(.97);}to{opacity:1;transform:none;}}
+#fabBackup .fab-item{box-shadow:var(--shadow-pop);white-space:nowrap;}
+#fabToggle{
+  width:46px;height:46px;min-height:0;padding:0;border-radius:50%;
+  background:var(--kartu);color:var(--hijau);border:1px solid var(--garis-strong);box-shadow:var(--shadow-pop);
+}
+#fabToggle:hover{background:var(--hijau-muda);}
+#fabToggle .ic{width:21px;height:21px;}
+

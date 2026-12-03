@@ -33,6 +33,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Cek berkas & sintaks
+        run: node scripts/cek.mjs
+
       - name: Pasang dependensi
         run: npm install
 
@@ -136,8 +139,8 @@ jobs:
 
       - uses: actions/configure-pages@v5
 
-      - name: Bangun situs (src/ + poles tampilan)
-        run: node scripts/build-pages.mjs
+      - name: Bangun situs (rakit src/)
+        run: node scripts/cek.mjs && node scripts/build-pages.mjs
 
       - name: Unggah situs
         uses: actions/upload-pages-artifact@v3

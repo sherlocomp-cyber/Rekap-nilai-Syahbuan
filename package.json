@@ -4,6 +4,8 @@
   "private": true,
   "description": "Pembungkus Android (Capacitor) untuk Aplikasi Rekap Nilai Sekolah",
   "scripts": {
+    "cek": "node scripts/cek.mjs",
+    "build": "node scripts/build-pages.mjs",
     "web": "node scripts/prepare.mjs",
     "android:setup": "npx cap add android && node scripts/after-add-android.mjs",
     "android:build": "node scripts/prepare.mjs && npx cap sync android && cd android && ./gradlew assembleDebug"

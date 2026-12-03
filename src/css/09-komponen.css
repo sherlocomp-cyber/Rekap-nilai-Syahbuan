@@ -1,0 +1,53 @@
+/* ---------- 9. Komponen halaman ---------- */
+.tugas-item,.kelas-block,.col-config,.kj-box,details.settings-block{
+  background:var(--item-bg);border:1px solid var(--garis);border-radius:var(--r-lg);padding:12px 14px;margin-bottom:10px;
+}
+.col-config,.kj-box{border-style:dashed;}
+.tugas-item .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.tugas-item .top strong{font-size:14px;font-weight:700;}
+.tugas-item .meta{margin-top:3px;font-size:12px;color:var(--abu);}
+.kelas-block .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}
+.kelas-block .head input{max-width:170px;font-weight:700;}
+details.settings-block summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--teks);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+details.settings-block summary::-webkit-details-marker{display:none;}
+details.settings-block summary::after{content:"";width:16px;height:16px;flex:0 0 auto;background:var(--abu);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .18s;}
+details.settings-block[open] summary::after{transform:rotate(180deg);}
+details.settings-block[open] summary{margin-bottom:10px;}
+.empty-note{padding:22px 16px;text-align:center;font-size:13px;color:var(--abu);}
+
+/* Kunci jawaban */
+.kj-title{font-size:13.5px;font-weight:700;margin-bottom:6px;}
+.kj-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 12px;font-size:12px;color:var(--abu);}
+.kj-legend span{display:inline-flex;align-items:center;gap:6px;}
+.kj-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;}
+.kj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px 16px;margin-top:8px;}
+.kj-col{display:flex;flex-direction:column;gap:8px;padding-right:12px;border-right:1px dashed var(--garis);}
+.kj-col:last-child{border-right:0;}
+.kj-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.kj-no{min-width:22px;font-size:12px;font-weight:700;color:var(--abu);font-variant-numeric:tabular-nums;}
+.kj-select{flex:1;min-width:0;min-height:32px;height:32px;padding:0 24px 0 8px;border-radius:8px;font-size:13px;font-weight:700;background-position:right 7px center;background-size:12px;}
+.kj-select.sel-a{background-color:#2F6FED;border-color:#2F6FED;color:#fff;}
+.kj-select.sel-b{background-color:#15803D;border-color:#15803D;color:#fff;}
+.kj-select.sel-c{background-color:#B7791F;border-color:#B7791F;color:#fff;}
+.kj-select.sel-d{background-color:#7C3AED;border-color:#7C3AED;color:#fff;}
+.kj-select.sel-bonus{background-color:#DC2626;border-color:#DC2626;color:#fff;}
+.kj-select option{background:var(--kartu);color:var(--teks);}
+.kj-kelas{border:1px solid var(--garis);border-radius:var(--r-md);padding:10px;margin-top:8px;}
+.kj-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.kj-head input{max-width:72px;}
+.kj-ringkas{font-size:12px;color:var(--abu);margin:6px 0;}
+.kj-tag{display:inline-block;margin-left:5px;padding:1px 7px;border-radius:var(--r-pill);font-size:10.5px;font-weight:700;background:var(--pill-abu-bg);color:var(--pill-abu-fg);vertical-align:middle;}
+
+/* Pomodoro */
+.pomo-card{text-align:center;}
+.pomo-card .sub{text-align:left;}
+.pomo-ring-wrap{display:flex;justify-content:center;margin:10px 0 12px;}
+.pomo-ring{display:grid;place-items:center;width:136px;height:136px;border-radius:50%;background:conic-gradient(var(--hijau) 0%,var(--garis) 0);transition:background .4s linear;}
+.pomo-ring-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;width:112px;height:112px;border-radius:50%;background:var(--kartu);}
+.pomo-time{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--teks);}
+.pomo-mode{margin-top:1px;font-size:11.5px;font-weight:600;color:var(--abu);}
+.pomo-cycles{font-size:12px;font-weight:600;color:var(--abu);}
+.pomo-settings-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:4px;}
+.pomo-settings-row .field{min-width:120px;max-width:170px;text-align:left;}
+.pomo-mount:empty{display:none;}
+

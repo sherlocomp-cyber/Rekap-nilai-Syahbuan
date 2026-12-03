@@ -1,0 +1,47 @@
+/* ---------- 3. Header ---------- */
+header{
+  position:sticky;top:0;z-index:50;
+  background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);
+  border-bottom:1px solid var(--garis);padding:8px 14px;
+}
+header .head-row{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:1120px;margin:0 auto;}
+header .head-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.header-title-line{display:flex;align-items:center;gap:9px;min-width:0;}
+.header-mark,.sidebar-logo{
+  flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;
+  background:var(--hijau);color:var(--on-hijau);font-size:11px;font-weight:800;letter-spacing:.02em;
+}
+header h1{font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+header p{display:none;font-size:12px;color:var(--abu);}
+.header-status{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--abu);font-weight:500;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--hijau);box-shadow:0 0 0 3px color-mix(in srgb,var(--hijau) 20%,transparent);flex:0 0 auto;}
+.head-actions{display:flex;gap:8px;flex:0 0 auto;}
+#tampilanBtn,#themeToggle{
+  display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:11px;cursor:pointer;
+  border:1px solid var(--garis);background:var(--kartu);color:var(--abu);box-shadow:var(--shadow-xs);
+  transition:background .15s,color .15s,border-color .15s;
+}
+#tampilanBtn:hover,#themeToggle:hover{background:var(--surface-2);color:var(--teks);border-color:var(--garis-strong);}
+#tampilanBtn:active,#themeToggle:active{transform:translateY(1px);}
+
+/* Panel pengaturan tampilan */
+#tampilanPanel{
+  position:fixed;z-index:120;top:60px;right:12px;width:min(300px,calc(100vw - 24px));
+  background:var(--kartu);border:1px solid var(--garis);border-radius:var(--r-xl);box-shadow:var(--shadow-pop);padding:16px;
+}
+.tp-title{font-size:14px;font-weight:700;margin-bottom:2px;}
+.tp-lbl{margin:14px 0 6px;font-size:12px;font-weight:600;color:var(--abu);}
+.tp-seg,.tp-zoom{display:flex;gap:3px;padding:3px;background:var(--surface-2);border:1px solid var(--garis);border-radius:var(--r-md);}
+.tp-seg button,.tp-zoom button{
+  flex:1;min-height:34px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--abu);
+  font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+}
+.tp-seg button:hover,.tp-zoom button:hover:not(:disabled){color:var(--teks);}
+.tp-seg button.on{background:var(--kartu);color:var(--hijau-tua);box-shadow:var(--shadow-sm);}
+.tp-zoom button:disabled{opacity:.4;cursor:not-allowed;}
+.tp-zoom #tpVal{flex:1.4;color:var(--teks);font-variant-numeric:tabular-nums;}
+.tp-note{margin-top:10px;font-size:11.5px;color:var(--abu);line-height:1.45;}
+.tp-note:empty{display:none;}
+.tp-reset{margin-top:12px;width:100%;min-height:38px;border:1px solid var(--garis-strong);background:transparent;color:var(--teks);border-radius:var(--r-md);font-size:12.5px;font-weight:600;cursor:pointer;}
+.tp-reset:hover{background:var(--surface-2);}
+

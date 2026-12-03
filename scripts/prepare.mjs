@@ -1,17 +1,16 @@
-// Menyiapkan folder www/ dari src/index.html:
+// Menyiapkan folder www/ dari hasil rakitan src/:
 //  1) mengunduh library CDN (lz-string, xlsx, jszip, jspdf, ...) agar aplikasi jalan OFFLINE
 //  2) mengunduh font Poppins agar tampilan sama tanpa internet
-//  3) menyisipkan poles tampilan (src/ui-polish.css) dan android-shim.js (perbaikan tombol unduh/ekspor di WebView Android)
+//  3) menyisipkan android-shim.js (perbaikan tombol unduh/ekspor di WebView Android)
 //
 // Pakai:  node scripts/prepare.mjs            (build biasa, butuh internet)
 //         node scripts/prepare.mjs --skip-download   (hanya uji penambalan, tanpa unduh)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { injectPolish } from './polish.mjs';
+import { rakit } from './rakit.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = path.join(root, 'src', 'index.html');
 const WWW = path.join(root, 'www');
 const skipDownload = process.argv.includes('--skip-download');
 const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
@@ -40,7 +39,7 @@ async function download(url, dest) {
   return buf.length;
 }
 
-let html = fs.readFileSync(SRC, 'utf8');
+let html = rakit();
 fs.rmSync(WWW, { recursive: true, force: true });
 fs.mkdirSync(WWW, { recursive: true });
 
@@ -79,8 +78,7 @@ if (fontLink && !skipDownload) {
   }
 }
 
-// 3) Poles tampilan + perbaikan khusus Android
-html = injectPolish(html);
+// 3) Perbaikan khusus Android
 fs.copyFileSync(path.join(root, 'scripts', 'android-shim.js'), path.join(WWW, 'android-shim.js'));
 if (!html.includes('</head>')) throw new Error('Tag </head> tidak ditemukan di index.html');
 html = html.replace('</head>', '<script src="android-shim.js"></script>\n</head>');

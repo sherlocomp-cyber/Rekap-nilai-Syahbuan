@@ -1,0 +1,14 @@
+/* ===== Status siswa, nilai individu, ringkasan, Lanjutkan ===== */
+.hnq-mems{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:2px}
+.hnq-mem{border:0;background:transparent;font:inherit;font-weight:600;font-size:13.5px;color:var(--teks);padding:2px 4px;min-height:30px;border-radius:6px;cursor:pointer;text-align:left}
+.hnq-mem.st{color:var(--abu)}
+.hnq-mem em{font-style:normal;font-size:10.5px;font-weight:700;background:var(--pill-oranye-bg,#fff3e0);color:var(--teks);padding:1px 6px;border-radius:99px;margin-left:3px}
+.hnq-badge{padding:9px 12px;border-radius:10px;background:var(--pill-abu-bg);color:var(--abu);font-weight:700;font-size:13px}
+.hnq-row.sub{margin-left:18px;border-left-color:var(--garis-strong)}
+.hnq-row.bawah .hnq-sc{color:var(--merah);font-weight:700}
+.hnq-reset{min-width:44px;min-height:44px;border:1px solid var(--garis-strong);background:var(--kartu);border-radius:10px;cursor:pointer;font-size:16px;color:var(--abu)}
+.hnq-stat{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--pill-abu-bg);font-size:12.5px;font-weight:600;line-height:1.5}
+.hnq-hint{display:block;margin-top:8px;color:var(--abu);font-size:12px;line-height:1.4}
+.dash-lanjut-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;margin-top:8px;border:1px solid var(--garis);border-radius:12px;background:var(--kartu);color:var(--teks);font:inherit;text-align:left;cursor:pointer}
+.dash-lanjut-row small{display:block;color:var(--abu);font-size:12px;font-weight:500}
+.dash-lanjut-n{font-weight:700;color:var(--accent);font-size:12.5px;white-space:nowrap}
