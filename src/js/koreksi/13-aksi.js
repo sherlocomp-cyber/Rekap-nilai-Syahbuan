@@ -58,21 +58,58 @@ function berikutnya(){
   }
   toast('Semua siswa sudah selesai dikoreksi.');
 }
-/* siswa berikutnya yang BELUM selesai di bagian yang sedang dibuka (A/B/C) */
-function berikutnyaBag(){
-  var kd=getKunci(false), list=siswaList(); if(!kd||!list.length) return;
-  var bag=K.bag, n=list.length;
-  if(!nBag(kd,bag)){ toast('Kunci Bagian '+bag+' belum ada.'); return; }
-  var idx=list.findIndex(function(s){return s.id===K.siswaId;});
+/* siswa berikutnya yang BELUM selesai di bagian ini, mengikuti urutan yang dipilih di daftar
+   (urut absen / koreksi awal dulu / koreksi akhir dulu); sampai ujung daftar kembali ke atas. null = tidak ada */
+function calonBerikutnya(kd,id,bag){
+  var list=siswaTerurut().map(function(x){return x.s;}), n=list.length;
+  var idx=list.findIndex(function(s){return s.id===id;});
   for(var step=1; step<=n; step++){
     var s=list[(idx+step+n)%n];
-    if(!selesaiBag(kd,s.id,bag)){
-      pilihSiswa(s.id,true);
-      try{ $('kkPanel').scrollIntoView({block:'start'}); }catch(e){}
-      return;
-    }
+    if(s.id!==id && !selesaiBag(kd,s.id,bag)) return s;
   }
-  toast('🎉 Semua siswa sudah selesai di Bagian '+bag+'.');
+  return null;
+}
+/* kartu nilai siswa yang baru selesai: tampil dulu, lalu pindah ke siswa berikutnya setelah hitung mundur */
+var JEDA_HASIL=5; /* detik */
+var HASIL=null;
+function tutupHasil(){
+  if(!HASIL) return;
+  clearInterval(HASIL.timer); HASIL.el.remove(); HASIL=null;
+}
+function lanjutHasil(){
+  if(!HASIL) return;
+  var next=HASIL.next; tutupHasil();
+  if(!next) return;
+  pilihSiswa(next);
+  try{ $('kkPanel').scrollIntoView({block:'start'}); }catch(e){}
+}
+function tampilHasil(bag,id){
+  var kd=getKunci(false), s=siswaAktif(); if(!kd||!s||s.id!==id) return;
+  tutupHasil();
+  var next=calonBerikutnya(kd,id,bag), ak=nilaiAkhirSiswa(kd,id), kunci=kJawab();
+  var rA=hitung(kd,jawabSiswa(id,kd.n)), rB=ringkasBC('B',kd,id), rC=ringkasBC('C',kd,id);
+  var rinci='A '+(rA.terisi?nilaiA(rA.benar,kd.n):'–')+' · B '+(rB.terisi?rB.nilai:'–')+' · C '+(rC.terisi?rC.nilai:'–');
+  var el=document.createElement('div'); el.id='kkHasilBaru';
+  el.innerHTML='<div class="kk-hb" role="dialog" aria-modal="true"><div class="kk-hb-judul">✓ Selesai dinilai</div>'+
+    '<div class="kk-hb-nama">'+esc(s.nama)+'</div>'+
+    '<div class="kk-hb-n">'+(ak?ak.akhir:'–')+'</div><div class="kk-hb-judul">NILAI AKHIR</div>'+
+    '<div class="kk-hb-rinci">'+rinci+(ak?'<br>Total '+ak.total+' / '+ak.maks3:'<br>Nilai akhir muncul bila A, B, C lengkap.')+'</div>'+
+    '<div class="kk-hb-next">'+(next?'Berikutnya: <b>'+esc(next.nama)+'</b> dalam <span id="kkHbDetik">'+JEDA_HASIL+'</span> dtk':'🎉 Semua siswa sudah selesai di Bagian '+bag+'.')+'</div>'+
+    '<div class="kk-hb-btn"><button class="btn secondary" data-kk-hb="tetap">'+(next?'Tetap di sini':'Tutup')+'</button>'+
+    (next?'<button class="btn" data-kk-hb="lanjut">Lanjut sekarang</button>':'')+'</div></div>';
+  el.addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    if(b.getAttribute('data-kk-hb')==='lanjut') lanjutHasil(); else tutupHasil();
+  });
+  document.body.appendChild(el);
+  var sisa=JEDA_HASIL;
+  HASIL={el:el, next:next?next.id:'', timer:setInterval(function(){
+    /* pengguna pindah halaman/ujian/siswa -> batalkan */
+    if(!sec.classList.contains('active') || K.siswaId!==id || K.bag!==bag || kJawab()!==kunci){ tutupHasil(); return; }
+    if(!HASIL.next) return;
+    if(--sisa<=0){ lanjutHasil(); return; }
+    var d=$('kkHbDetik'); if(d) d.textContent=sisa;
+  },1000)};
 }
 /* pindah siswa urut daftar (tombol "sebelumnya") */
 function sebelah(arah){
@@ -84,7 +121,8 @@ function sebelah(arah){
 /* lanjut otomatis setelah soal terakhir sebuah bagian terisi (jeda singkat supaya hasil sempat terlihat) */
 function autoLanjut(bag,id){
   /* Selesai Bagian B -> otomatis buka tab Bagian C SISWA YANG SAMA (tidak pindah siswa) */
-  if(bag==='B' && K.autoBag){
+  var kd0=getKunci(false);
+  if(bag==='B' && K.autoBag && kd0 && nBag(kd0,'C')){
     setTimeout(function(){
       var kd=getKunci(false);
       if(!K.autoBag || !kd || K.siswaId!==id || K.bag!=='B' || !nBag(kd,'C')) return;
@@ -95,7 +133,7 @@ function autoLanjut(bag,id){
   }
   if(!K.auto) return;
   setTimeout(function(){
-    if(K.siswaId===id && K.bag===bag) berikutnyaBag();
+    if(sec.classList.contains('active') && K.siswaId===id && K.bag===bag) tampilHasil(bag,id);
   },450);
 }
 /* beri skor B/C: ketuk lagi pada pilihan yang sama = hapus (keyboard: paksa = selalu isi) */

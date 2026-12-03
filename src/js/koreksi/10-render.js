@@ -150,7 +150,7 @@ function bodyC(kd,s){
   var it=itemsC(kd);
   if(!it.length) return '<div class="empty-note">Kunci Bagian C belum ada. Isi lewat “Atur Kunci Manual” atau “Tempel Kunci dari AI”.</div>';
   var str=skorStr('C',s.id,it.length), r=ringkasBC('C',kd,s.id), next=targetIdx(kd,'C',s.id);
-  var h=(r.terisi>=it.length?'<div class="kk-done">✓ Bagian C <b>'+esc(s.nama)+'</b> selesai — nilai C '+r.nilai+'. Pilih siswa berikutnya sendiri dari daftar (tidak pindah otomatis).</div>':'')+'<div class="kk-info">Skor <span class="kk-skor">'+r.jml+' / '+(it.length*4)+'</span> · Nilai C: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+' · '+timerBag(kd,s,'C')+' · keyboard Q W E R = 1 2 3 4 (atau angka 0-4) mengisi soal bertanda biru · ↑ ↓ pindah nomor · ← → pindah bagian A/B/C</div>';
+  var h=(r.terisi>=it.length?'<div class="kk-done">✓ Bagian C <b>'+esc(s.nama)+'</b> selesai — nilai C '+r.nilai+'. '+(K.auto?'':'Pilih siswa berikutnya sendiri dari daftar.')+'</div>':'')+'<div class="kk-info">Skor <span class="kk-skor">'+r.jml+' / '+(it.length*4)+'</span> · Nilai C: <span class="kk-skor">'+(r.terisi?r.nilai:'–')+'</span> (maks '+maksBagian()+') · terisi '+r.terisi+'/'+it.length+' · '+timerBag(kd,s,'C')+' · keyboard Q W E R = 1 2 3 4 (atau angka 0-4) mengisi soal bertanda biru · ↑ ↓ pindah nomor · ← → pindah bagian A/B/C</div>';
   it.forEach(function(x,idx){
     var ch=str.charAt(idx);
     h+='<div class="kk-bc'+(ch!=='-'?' sudah':'')+(idx===next?' next':'')+'"><div class="kk-bc-kunci"><b>'+esc(x.no)+'.</b> '+esc(x.kunci||'(kunci belum diisi)')+'</div><div class="kk-skala">';
@@ -188,7 +188,7 @@ function panelKoreksi(){
   h+='<label class="kk-auto"><input type="checkbox" id="kkAutoBag"'+(K.autoBag?' checked':'')+'> Pindah otomatis antar bagian (A → B → C)</label>';
   if(K.bag!=='A'){
     h+='<div class="kk-nav" style="grid-template-columns:1fr;"><button class="btn" id="kkNextBag">🔍 Pilih siswa lain (Enter)</button></div>'+
-       '<label class="kk-auto"><input type="checkbox" id="kkAuto"'+(K.auto?' checked':'')+'> Pindah otomatis ke siswa berikutnya urut daftar (tidak disarankan bila koreksi tidak berurutan)</label>';
+       '<label class="kk-auto"><input type="checkbox" id="kkAuto"'+(K.auto?' checked':'')+'> Pindah otomatis ke siswa berikutnya sesuai pilihan Urutan (nilai ditampilkan dulu)</label>';
   }
   h+='</div>';
   el.innerHTML=h;

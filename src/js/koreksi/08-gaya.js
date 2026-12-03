@@ -93,6 +93,16 @@ css.textContent=[
 '#page-koreksi .kk-akhir-n{font-size:46px;font-weight:800;line-height:1;text-align:center;}',
 '#page-koreksi .kk-akhir-n small{display:block;font-size:12px;font-weight:700;margin-top:4px;opacity:.8;}',
 '#page-koreksi .kk-akhir-d{font-size:14px;line-height:1.5;}',
+/* kartu nilai siswa yang baru selesai (menempel di body) */
+'#kkHasilBaru{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.55);}',
+'#kkHasilBaru .kk-hb{width:100%;max-width:380px;max-height:100%;overflow:auto;text-align:center;padding:20px;border-radius:var(--r-xl);border:2px solid var(--hijau);background:var(--kartu);color:var(--teks);}',
+'#kkHasilBaru .kk-hb-judul{font-size:13px;font-weight:700;color:var(--abu);}',
+'#kkHasilBaru .kk-hb-nama{font-size:22px;font-weight:800;margin:4px 0 8px;}',
+'#kkHasilBaru .kk-hb-n{font-size:76px;font-weight:800;line-height:1;color:var(--hijau-tua);}',
+'#kkHasilBaru .kk-hb-rinci{margin:10px 0;font-size:15px;line-height:1.6;}',
+'#kkHasilBaru .kk-hb-next{margin-bottom:12px;font-size:14px;color:var(--abu);}',
+'#kkHasilBaru .kk-hb-btn{display:flex;gap:8px;}',
+'#kkHasilBaru .kk-hb-btn .btn{flex:1;min-height:46px;}',
 /* analisis soal */
 '#page-koreksi .kk-anal td,#page-koreksi .kk-anal th{padding:5px 8px;text-align:left;border-bottom:1px solid var(--garis);font-size:13px;}',
 '#page-koreksi .kk-bar{display:inline-block;height:8px;border-radius:4px;background:var(--hijau);vertical-align:middle;min-width:2px;}',
