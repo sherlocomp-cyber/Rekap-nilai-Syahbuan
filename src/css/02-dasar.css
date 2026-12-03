@@ -1,0 +1,19 @@
+/* ---------- 2. Dasar ---------- */
+*,*::before,*::after{box-sizing:border-box;}
+[hidden]{display:none!important;}
+html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:76px;scroll-padding-bottom:120px;-webkit-text-size-adjust:100%;}
+body{
+  margin:0;font-family:var(--font);font-size:14px;line-height:1.55;color:var(--teks);background:var(--bg);
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+}
+h1,h2,h3,p{margin:0;}
+::selection{background:var(--hijau);color:var(--on-hijau);}
+::placeholder{color:var(--placeholder);opacity:1;}
+:focus-visible{outline:2px solid var(--hijau);outline-offset:2px;}
+button{font-family:inherit;}
+.ic{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.abu{color:var(--abu);}
+.ok{color:var(--ok-text);font-weight:700;}
+.bad{color:var(--bad-text);font-weight:700;}
+small.hint{display:block;color:var(--abu);font-size:12px;line-height:1.5;}
+

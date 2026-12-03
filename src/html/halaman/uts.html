@@ -1,0 +1,77 @@
+
+  <!-- ================= UTS/STS ================= -->
+  <section class="page" id="page-uts">
+    <div class="card">
+      <h2>Nilai Ujian (UTS / STS)</h2>
+      <div class="sub">Nilai bagian A/B/C digabung, dikatrol, lalu nilai TP raport dihasilkan otomatis (acak proporsional) untuk keperluan raport sementara. Batas bawah &amp; batas atas katrol tetap custom (isi manual), tapi acuan nilai TERENDAH dan TERTINGGI yang dipetakan ke batas bawah/atas itu diambil dari gabungan seluruh kelas paralel (mis. kelas A &amp; B dalam satu kelompok/tingkat) — bukan dari kelas ini sendiri — supaya kedua kelas memakai skala katrol yang sama & adil.</div>
+      <div class="row">
+        <div class="field"><label>Ujian</label><select id="utsUjian" class="sel-ujian"></select></div>
+        <div class="field"><label>Nama ujian (untuk tambah baru / ubah nama)</label><input type="text" id="utsUjianNama" maxlength="60" placeholder="mis. UAS Semester 1 2026"></div>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="btn" id="btnUjianTambah">Tambah ujian baru</button>
+        <button class="btn secondary" id="btnUjianRename">Ubah nama ujian terpilih</button>
+      </div>
+      <div class="row">
+        <div class="field"><label>Mata Pelajaran</label><select id="utsMapel"></select></div>
+        <div class="field"><label>Kelas</label><select id="utsKelas"></select></div>
+      </div>
+      <div class="row">
+        <div class="field" style="max-width:140px;"><label>Maks nilai/bagian</label><input type="number" id="utsMaksBagian" min="1" value="20"></div>
+        <div class="field" style="max-width:140px;"><label>Batas bawah katrol</label><input type="number" id="utsBatasBawah" min="0" max="100" value="70"></div>
+        <div class="field" style="max-width:140px;"><label>Batas atas katrol</label><input type="number" id="utsBatasAtas" min="0" max="100" value="95"></div>
+        <div class="field" style="max-width:140px;"><label>Jumlah TP raport</label><input type="number" id="utsJumlahTP" min="1" max="30" value="5"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary" id="btnUtsTerapkan">Terapkan pengaturan</button>
+        <button class="btn secondary" id="btnUtsAcakUlang">Acak ulang nilai TP</button>
+        <button class="btn secondary" id="btnUtsExportExcel">Excel</button>
+        <button class="btn secondary" id="btnUtsExportPDF">PDF</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:2px;">
+        <div class="filter-pill" id="utsFilterBtns" role="group" aria-label="Filter status isian nilai UTS/STS">
+          <button type="button" data-filter="semua" class="active">Semua</button>
+          <button type="button" data-filter="sudah">Sudah diisi</button>
+          <button type="button" data-filter="belum">Belum diisi</button>
+        </div>
+        <div class="sub" id="utsFilterInfo" style="margin:0;"></div>
+      </div>
+      <small class="hint">Tips: setelah mengisi nilai A/B/C, gunakan tombol arah keyboard (tombol ← → pindah antar A/B/C, ↑ ↓ pindah antar siswa) untuk mengisi lebih cepat tanpa menyentuh mouse.</small>
+      <div class="scroll-hint">↔️ Geser tabel ke kanan untuk melihat kolom lainnya</div>
+      <div class="table-wrap"><table id="utsTable"><thead></thead><tbody></tbody></table></div>
+    </div>
+
+    <!-- ================= POMODORO (di atas Kunci Jawaban) ================= -->
+    <div id="pomoMount-uts" class="pomo-mount"></div>
+
+    <!-- ================= KUNCI JAWABAN ================= -->
+    <div class="card">
+      <h2>Kunci Jawaban (Kunci Soal)</h2>
+      <div class="sub">Pilih mata pelajaran &amp; tingkat kelas, tentukan jumlah soal, lalu tandai kunci jawaban tiap nomor. Kunci jawaban berlaku untuk semua kelas paralel dalam satu tingkat (mis. kelas 3A &amp; 3B pakai kunci yang sama, terpisah dari kelas 4A &amp; 4B). Pilih "Bonus" untuk soal yang tidak punya jawaban benar (semua siswa otomatis dianggap benar).</div>
+      <div class="row">
+        <div class="field"><label>Mata Pelajaran</label><select id="kjMapel"></select></div>
+        <div class="field"><label>Tingkat Kelas</label><select id="kjKelompok"></select></div>
+        <div class="field" style="max-width:140px;"><label>Jumlah Soal</label><input type="number" id="kjJumlahSoal" min="1" max="200" value="20"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary" id="btnKjTerapkan">Terapkan jumlah soal</button>
+        <button class="btn danger" id="btnKjReset">Kosongkan kunci mapel ini</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <div class="field" style="flex:2;min-width:220px;"><label>Tempel kunci cepat (mis. BBBAACCDDD…)</label><input type="text" id="kjCepat" placeholder="Huruf A/B/C/D, * = Bonus, - = kosong. Boleh pakai spasi/koma. Huruf Arab أ ب ج د juga bisa." autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btnKjCepat">Terapkan kunci cepat</button>
+      </div>
+      <div class="kj-legend">
+        <span><i style="background:#2b6cb0"></i> A</span>
+        <span><i style="background:#1f7a3d"></i> B</span>
+        <span><i style="background:#b8860b"></i> C</span>
+        <span><i style="background:#7b4fa6"></i> D</span>
+        <span><i style="background:#c0392b"></i> Bonus (tidak ada jawaban benar)</span>
+      </div>
+      <div id="kjGrid" class="kj-grid"></div>
+    </div>
+  </section>

@@ -1,0 +1,26 @@
+
+  <!-- ================= REKAP PENGERJAAN TUGAS ================= -->
+  <section class="page" id="page-rekaptugas">
+    <div class="card">
+      <h2>Rekap Pengerjaan Tugas per Siswa</h2>
+      <div class="sub">Menampilkan tugas mana saja yang sudah / belum dikerjakan tiap siswa.</div>
+      <div class="row">
+        <div class="field"><label>Mata Pelajaran</label><select id="rtMapel"></select></div>
+        <div class="field"><label>Kelas</label><select id="rtKelas"></select></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary" id="btnRtExportExcel">Excel</button>
+        <button class="btn secondary" id="btnRtExportPDF">PDF</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:0;">
+        <div class="field" style="max-width:240px;"><label>Cari Nama Siswa</label><input type="text" id="rtCariSiswa" placeholder="ketik nama siswa..."></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="scroll-hint">↔️ Geser tabel ke kanan untuk melihat kolom lainnya</div>
+      <div class="table-wrap"><table id="rtTable"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+

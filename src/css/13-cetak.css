@@ -1,0 +1,12 @@
+/* ---------- 13. Cetak ---------- */
+@media print{
+  :root{--bg:#fff;--kartu:#fff;}
+  body{padding:0;background:#fff;color:#000;}
+  header,nav.tabs,#fabBackup,.mobile-bottom-nav,.more-sheet,.toast,.undo-bar,.modal-overlay,#tampilanPanel,.btn-row,.scroll-hint{display:none!important;}
+  main{max-width:none;padding:0;}
+  .card{border:0;box-shadow:none;padding:0 0 8px;break-inside:avoid;}
+  .table-wrap{max-height:none;overflow:visible;border:0;}
+  table th,table td{border:1px solid #bbb;}
+  .table-wrap table th,.table-wrap table td{position:static!important;box-shadow:none!important;}
+}
+

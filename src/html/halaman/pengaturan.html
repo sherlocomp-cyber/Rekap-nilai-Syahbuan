@@ -1,0 +1,122 @@
+
+  <!-- ================= PENGATURAN ================= -->
+  <section class="page" id="page-pengaturan">
+    <div class="card">
+      <h2>Sinkronisasi ke Firebase</h2>
+      <div class="sub">⚠️ Isi URL Realtime Database milik Anda SENDIRI di bawah (lihat panduan "Cara membuat Firebase Realtime Database"). Jangan pernah membagikan file HTML ini ke orang/sekolah lain setelah URL diisi — kalau Rules database masih dalam mode terbuka, siapa pun yang tahu URL ini bisa membaca maupun MENIMPA data ini. Kalau ingin membagikan aplikasi kosong (tanpa data & tanpa URL) ke sekolah lain, gunakan "Reset semua data" dulu lalu kosongkan kolom URL sebelum membagikan filenya. App memeriksa data terbaru dari Firebase setiap ±45 detik selama dibuka (kalau "Sinkron otomatis" aktif). Sekarang aman dipakai beberapa perangkat bersamaan: setiap kali menyimpan, app menarik data server dulu lalu MENGGABUNGKAN dengan data di perangkat ini (bukan menimpa total), jadi input dari guru lain tidak hilang. Jangan edit data di Firebase Console secara manual kecuali Anda yakin strukturnya — isinya data mentah, bukan tabel nilai.</div>
+      <div class="row">
+        <div class="field" style="flex:2;min-width:240px;">
+          <label>URL Firebase Realtime Database</label>
+          <input type="text" id="syncUrl" placeholder="https://nama-proyek-default-rtdb.asia-southeast1.firebasedatabase.app">
+        </div>
+        <div class="field" style="max-width:220px;justify-content:flex-end;">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;">
+            <input type="checkbox" id="syncAuto" style="width:auto;"> Sinkron otomatis
+          </label>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>Secret Database (opsional, disarankan)</label>
+        <input type="text" id="syncSecret" placeholder="isi jika Rules Anda mewajibkan auth, kosongkan jika tidak">
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary" id="btnSyncUseDefault">Pakai Firebase Bawaan</button>
+        <button class="btn secondary" id="btnSyncPush">Simpan ke Firebase sekarang</button>
+        <button class="btn secondary" id="btnSyncPull">Tarik data dari Firebase</button>
+      </div>
+      <small class="hint">Setelah URL (dan Secret bila dipakai) terisi, tekan salah satu tombol di atas sesuai kebutuhan (lihat panduan di bawah).</small>
+      <div id="syncStatus" style="font-size:12px;color:var(--abu);margin-top:8px;">Belum terhubung ke Firebase.</div>
+      <details class="settings-block" style="margin-top:10px;">
+        <summary>Cara membuat Firebase Realtime Database (sekali saja)</summary>
+        <ol style="font-size:12.5px;color:var(--abu);padding-left:18px;line-height:1.6;">
+          <li>Buka <strong>console.firebase.google.com</strong>, login dengan akun Google, lalu klik <strong>Add project</strong> / <strong>Tambahkan project</strong> dan ikuti langkahnya (Google Analytics boleh dimatikan).</li>
+          <li>Di menu sebelah kiri, buka <strong>Build → Realtime Database</strong>, lalu klik <strong>Create Database</strong>. Pilih lokasi server terdekat (mis. Singapore).</li>
+          <li>Saat diminta mode keamanan, pilih <strong>Start in test mode</strong> dulu supaya cepat jalan (baca/tulis masih terbuka — nanti diperketat di langkah berikutnya).</li>
+          <li>Setelah database dibuat, salin URL yang tertulis di bagian atas halaman (bentuknya <code>https://xxxxx-default-rtdb.asia-southeast1.firebasedatabase.app</code>), tempel di kolom "URL Firebase Realtime Database" di atas.</li>
+          <li>(Disarankan) Buka tab <strong>Rules</strong> pada Realtime Database, ganti isinya dengan aturan yang mewajibkan secret, lalu klik <strong>Publish</strong>. Lihat contoh Rules dan cara membuat Secret di jawaban chat.</li>
+          <li>Klik "Simpan ke Firebase sekarang" satu kali di aplikasi ini untuk mengirim data pertama.</li>
+        </ol>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Identitas untuk Cetak PDF</h2>
+      <div class="sub">Opsional. Kalau diisi, akan muncul sebagai kop di bagian atas setiap file PDF yang diekspor, dan nama guru dipakai sebagai sapaan di Beranda. Logo, nama sekolah, dan judul rekap akan tampil rata tengah.</div>
+      <div class="row">
+        <div class="field">
+          <label>Nama Sekolah</label>
+          <input type="text" id="namaSekolah" placeholder="mis. SDIT Al-Falah">
+        </div>
+        <div class="field">
+          <label>Nama Guru</label>
+          <input type="text" id="namaGuru" placeholder="mis. Ibu Siti Aminah">
+        </div>
+      </div>
+      <div class="field" style="margin-top:6px;">
+        <label>Teks Tambahan di Header (opsional)</label>
+        <textarea id="headerCatatanPdf" rows="2" placeholder="mis. alamat sekolah, moto, atau baris tambahan lain di bawah nama sekolah (satu baris = satu baris teks)"></textarea>
+        <small class="hint">Muncul di bawah nama sekolah, di atas judul rekap, rata tengah, pada setiap file PDF yang diekspor.</small>
+      </div>
+      <div class="field" style="margin-top:6px;">
+        <label>Catatan Kaki di PDF (opsional)</label>
+        <textarea id="footerCatatanPdf" rows="2" placeholder="mis. keterangan tanda tangan, alamat, atau catatan lain di bagian bawah tiap halaman PDF"></textarea>
+        <small class="hint">Muncul di bagian bawah (footer) setiap halaman file PDF yang diekspor, satu baris = satu baris teks.</small>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Daftar Mata Pelajaran</h2>
+      <div class="sub">Mapel ini dipakai di semua bagian aplikasi (UTS, Tugas, Rekap).</div>
+      <div id="mapelListBox"></div>
+      <div class="row" style="margin-top:6px;">
+        <div class="field" style="max-width:260px;">
+          <label>Tambah mapel baru</label>
+          <input type="text" id="inputMapelBaru" placeholder="mis. Bahasa Indonesia">
+        </div>
+        <div class="field" style="max-width:120px;justify-content:flex-end;">
+          <button class="btn" id="btnTambahMapel">+ Tambah</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Daftar Kelas &amp; Siswa</h2>
+      <div class="sub">Satu nama per baris. Perubahan otomatis tersimpan.</div>
+      <div id="kelasListBox"></div>
+      <div class="row" style="margin-top:6px;">
+        <div class="field" style="max-width:200px;">
+          <label>Tambah kelas baru</label>
+          <input type="text" id="inputKelasBaru" placeholder="mis. 5A">
+        </div>
+        <div class="field" style="max-width:120px;justify-content:flex-end;">
+          <button class="btn" id="btnTambahKelas">+ Tambah</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bersihkan Siswa Duplikat</h2>
+      <div class="sub">Kalau ada nama siswa yang muncul berulang dengan akhiran angka (mis. "Nama (5)", "Nama (6)"), klik tombol ini untuk menggabungkannya kembali jadi satu entri per siswa. Nilai yang sudah tersimpan TIDAK akan hilang — akan dipindahkan ke entri utama. Aman diklik kapan saja, walau tidak ada duplikat (tidak akan mengubah apa-apa).</div>
+      <div class="btn-row" style="margin-top:8px;"><button class="btn secondary" id="btnBersihkanDuplikat">Bersihkan Duplikat Siswa Sekarang</button></div>
+      <div id="bersihkanDuplikatHasil" style="margin-top:10px;font-size:13px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Info Penyimpanan Data</h2>
+      <div class="sub">Pantau seberapa besar data yang tersimpan, supaya tahu kalau sudah waktunya diarsipkan.</div>
+      <div id="storageInfoBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>Cadangan Data</h2>
+      <div class="sub">Ekspor seluruh data aplikasi sebagai file cadangan, atau impor kembali di perangkat lain. Sebelum "Tarik dari Firebase", "Impor", atau "Reset", aplikasi otomatis menyimpan snapshot darurat & mengunduh cadangan.</div>
+      <div id="backupReminderBox" style="font-size:12px;margin-bottom:8px;"></div>
+      <div class="btn-row">
+        <button class="btn secondary" id="btnExportBackup">Unduh cadangan (.json)</button>
+        <label class="btn secondary" style="cursor:pointer;">Impor cadangan
+          <input type="file" id="inputImportBackup" accept="application/json" style="display:none;">
+        </label>
+        <button class="btn danger" id="btnResetSemua">Reset semua data</button>
+      </div>
+      <div id="safetySnapshotBox" style="margin-top:10px;"></div>
+    </div>
+  </section>

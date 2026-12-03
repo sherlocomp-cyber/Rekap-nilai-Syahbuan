@@ -1,0 +1,91 @@
+
+  <!-- ================= DASHBOARD (BERANDA) ================= -->
+  <section class="page" id="page-dashboard">
+    <div class="dash-hero">
+      <div class="dash-hero-text">
+        <div class="dash-hero-eyebrow" id="dashTanggal">—</div>
+        <h2 id="dashSapaan">Halo!</h2>
+        <p id="dashSekolah">Aplikasi Rekap Nilai Sekolah</p>
+        <p id="dashSemester" style="margin-top:2px;"></p>
+      </div>
+      <div class="dash-hero-sync" id="dashSyncPill">—</div>
+    </div>
+
+    <button type="button" class="dash-continue" id="dashContinue" style="display:none;" aria-label="Lanjutkan ke menu terakhir dibuka">
+      <span class="txt"><span>Lanjutkan terakhir dibuka</span><strong id="dashContinueLabel">—</strong></span>
+      <span class="arrow">→</span>
+    </button>
+
+    <div class="dash-period" id="dashPeriod" role="group" aria-label="Filter periode statistik">
+      <button type="button" data-period="minggu">Minggu ini</button>
+      <button type="button" data-period="bulan">Bulan ini</button>
+      <button type="button" data-period="semua" class="active">Semua</button>
+    </div>
+
+    <div class="dash-stats" id="dashStats"></div>
+
+    <div class="card">
+      <h2>Cari Siswa</h2>
+      <div class="sub">Ketik nama siswa untuk lihat ringkasan nilainya langsung di sini.</div>
+      <div class="dash-search-wrap">
+        <input type="text" id="dashSearchSiswa" placeholder="Ketik minimal 2 huruf nama siswa..." autocomplete="off">
+        <div class="dash-search-results" id="dashSearchResults"></div>
+      </div>
+      <div id="dashSearchProfile"></div>
+    </div>
+
+    <div class="card" id="dashBackupCard" style="display:none;">
+      <div class="dash-backup-row" id="dashBackupRow">
+        <div>
+          <strong id="dashBackupTitle">—</strong>
+          <div class="sub" style="margin:2px 0 0;" id="dashBackupSub">Cadangan data amanmu terhadap kehilangan/kerusakan perangkat.</div>
+        </div>
+        <button class="btn secondary" data-act="klik-fab-export">Unduh cadangan</button>
+      </div>
+    </div>
+
+    <div class="card" id="dashTodoCard" style="display:none;">
+      <h2>Perlu Ditindaklanjuti</h2>
+      <div class="sub">Hal-hal yang sepertinya masih menunggu diisi/diperiksa.</div>
+      <div id="dashTodoList"></div>
+    </div>
+
+    <div class="card" id="dashChartCard" style="display:none;">
+      <h2>Rata-rata Nilai Ujian per Mapel</h2>
+      <div class="sub">Dari Nilai Akhir UTS/STS yang sudah diisi, digabung semua kelas.</div>
+      <div class="dash-chart-wrap" id="dashChart"></div>
+    </div>
+
+    <div class="card" id="dashKelasCard" style="display:none;">
+      <h2>Perbandingan Isian Nilai Harian Antar Kelas</h2>
+      <div class="sub">Kelas dengan isian paling sedikit ditampilkan lebih dulu.</div>
+      <div id="dashKelasList"></div>
+    </div>
+
+    <div class="card" id="dashUtsKelasCard" style="display:none;">
+      <h2>Kelas dengan Nilai UTS/STS Belum Lengkap</h2>
+      <div class="sub">Jumlah siswa per kelas yang datanya (di mapel manapun yang sudah mulai diisi) belum lengkap A/B/C. Kelas paling banyak belum ditampilkan lebih dulu.</div>
+      <div id="dashUtsKelasList"></div>
+    </div>
+
+    <div class="card" id="dashLanjut" style="display:none"></div>
+    <div class="card">
+      <h2>Menu Cepat</h2>
+      <div class="sub">Ketuk salah satu menu di bawah untuk langsung membuka.</div>
+      <div class="dash-grid">
+        <div class="dash-menu-group-label">Nilai</div>
+        <button class="dash-tile" data-page="uts" aria-label="Buka Nilai UTS/STS"><span class="dash-tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span><span class="dash-tile-label">Nilai UTS/STS</span><span class="dash-tile-badge" id="tileBadge-uts"></span></button>
+        <button class="dash-tile" data-page="setuptugas" aria-label="Buka Setup Tugas"><span class="dash-tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="dash-tile-label">Setup Tugas</span><span class="dash-tile-badge" id="tileBadge-setuptugas"></span></button>
+        <button class="dash-tile" data-page="harian" aria-label="Buka Nilai Harian"><span class="dash-tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="dash-tile-label">Nilai Harian</span><span class="dash-tile-badge" id="tileBadge-harian"></span></button>
+        <div class="dash-menu-group-label">Rekap</div>
+        <button class="dash-tile" data-page="rekapmapel" aria-label="Buka Rekap per Mapel"><span class="dash-tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg></span><span class="dash-tile-label">Rekap per Mapel</span><span class="dash-tile-badge" id="tileBadge-rekapmapel"></span></button>
+        <button class="dash-tile" data-page="rapor" aria-label="Buka Rapor Ringkas"><span class="dash-tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></span><span class="dash-tile-label">Rapor Ringkas</span><span class="dash-tile-badge" id="tileBadge-rapor"></span></button>
+        <button class="dash-tile" data-page="remedial" aria-label="Buka Rekap Remedial"><span class="dash-tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="dash-tile-label">Rekap Remedial</span><span class="dash-tile-badge" id="tileBadge-remedial"></span></button>
+        <button class="dash-tile" data-page="rekaptugas" aria-label="Buka Rekap Pengerjaan"><span class="dash-tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 1.6 1.6L8 4"/><path d="m3 12.5 1.6 1.6L8 10.5"/><path d="m3 19 1.6 1.6L8 17"/><path d="M12 6h9"/><path d="M12 12.5h9"/><path d="M12 19h9"/></svg></span><span class="dash-tile-label">Rekap Pengerjaan</span><span class="dash-tile-badge" id="tileBadge-rekaptugas"></span></button>
+      </div>
+    </div>
+
+    <div class="dash-settings-link">
+      <button data-page="pengaturan">Buka Pengaturan (URL sinkron, mapel, kelas, dll.)</button>
+    </div>
+  </section>

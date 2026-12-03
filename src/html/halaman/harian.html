@@ -1,0 +1,33 @@
+
+  <!-- ================= NILAI HARIAN ================= -->
+  <section class="page" id="page-harian">
+    <div class="card">
+      <h2>Input Nilai Harian</h2>
+      <div class="hn-seg" id="hnModeSwitch" role="group" aria-label="Mode input"><button type="button" data-mode="cepat">⚡ Mode Cepat</button><button type="button" data-mode="tabel">▦ Tabel</button></div>
+      <div class="sub hn-q-only">Pilih mapel &amp; kelas, lalu isi satu tugas untuk semua siswa: ketuk pilihan nilai, atau ketik angka lalu Enter untuk lanjut ke siswa berikutnya.</div>
+      <div class="sub hn-tbl-only">Pilih mapel &amp; kelas, tentukan jumlah kolom tugas yang ditampilkan, lalu pilih tugas untuk tiap kolom.</div>
+      <div class="row">
+        <div class="field"><label>Mata Pelajaran</label><select id="hnMapel"></select></div>
+        <div class="field"><label>Kelas</label><select id="hnKelas"></select></div>
+        <div class="field hn-tbl-only" style="max-width:170px;"><label>Jumlah kolom tugas</label><input type="number" id="hnJumlahKolom" min="1" max="20" value="3"></div>
+        <div class="field hn-tbl-only" style="max-width:130px;justify-content:flex-end;"><button class="btn secondary" id="btnHnTerapkan">Terapkan</button></div>
+      </div>
+      <div id="hnKolomConfigBox" class="hn-tbl-only"></div>
+      <div class="btn-row hn-tbl-only">
+        <button class="btn secondary" id="btnHnExportExcel">Excel</button>
+        <button class="btn secondary" id="btnHnExportPDF">PDF</button>
+      </div>
+    </div>
+    <div class="card hn-q-only" id="hnQuick"></div>
+    <div class="card hn-tbl-only" id="hnTableCard">
+      <div class="row" style="margin-bottom:6px;">
+        <div class="field" style="max-width:240px;"><label>Cari Nama Siswa</label><input type="text" id="hnCariSiswa" placeholder="ketik nama siswa..."></div>
+      </div>
+      <div id="hnRingkasanBox" class="sub" style="margin-bottom:6px;"></div>
+      <div class="scroll-hint">↔️ Geser tabel ke kanan untuk melihat kolom lainnya</div>
+      <div class="table-wrap"><table id="hnTable"><thead></thead><tbody></tbody></table></div>
+    </div>
+
+    <!-- ================= POMODORO (bantu fokus saat input nilai) ================= -->
+    <div id="pomoMount-harian" class="pomo-mount"></div>
+  </section>

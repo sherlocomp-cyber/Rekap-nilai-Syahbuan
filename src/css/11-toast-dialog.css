@@ -1,0 +1,24 @@
+/* ---------- 11. Toast, dialog, undo ---------- */
+.toast{
+  position:fixed;z-index:200;left:50%;bottom:calc(var(--nav-h) + 20px + env(safe-area-inset-bottom));
+  max-width:min(92vw,460px);padding:11px 18px;border-radius:var(--r-md);background:var(--toast-bg);color:var(--toast-fg);
+  font-size:13px;font-weight:600;text-align:center;box-shadow:var(--shadow-pop);
+  opacity:0;pointer-events:none;transform:translate(-50%,8px);transition:opacity .22s,transform .22s;
+}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+.undo-bar{
+  position:fixed;z-index:210;left:50%;bottom:calc(var(--nav-h) + 20px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;
+  max-width:min(92vw,480px);padding:6px 6px 6px 16px;border-radius:var(--r-lg);background:var(--toast-bg);color:var(--toast-fg);box-shadow:var(--shadow-pop);
+  font-size:13px;font-weight:600;opacity:0;pointer-events:none;transform:translate(-50%,12px);transition:opacity .22s,transform .22s;
+}
+.undo-bar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0);}
+.undo-bar .undo-msg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.undo-bar .undo-btn{min-height:40px;padding:0 16px;border:0;border-radius:var(--r-md);background:var(--hijau);color:var(--on-hijau);font-size:13px;font-weight:700;cursor:pointer;}
+.modal-overlay{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .18s;}
+.modal-overlay.show{opacity:1;pointer-events:auto;}
+.modal-box{width:100%;max-width:400px;padding:22px;border-radius:var(--r-2xl);background:var(--kartu);color:var(--teks);border:1px solid var(--garis);box-shadow:var(--shadow-pop);transform:translateY(8px) scale(.98);transition:transform .18s;}
+.modal-overlay.show .modal-box{transform:none;}
+.modal-box .modal-msg{margin:0 0 18px;font-size:14px;line-height:1.55;white-space:pre-line;}
+.modal-box .modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;}
+.modal-box .modal-actions button.btn{min-width:78px;}
+

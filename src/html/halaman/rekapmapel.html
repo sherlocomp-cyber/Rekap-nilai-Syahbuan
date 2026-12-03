@@ -1,0 +1,38 @@
+
+  <!-- ================= REKAP PER MAPEL ================= -->
+  <section class="page" id="page-rekapmapel">
+    <div class="card">
+      <h2>Rekap Nilai per Mapel &amp; TP</h2>
+      <div class="sub">Rata-rata dihitung dari semua tugas harian yang sudah diisi pada tiap Tujuan Pembelajaran (TP). Nilai UTS/STS (bukan nilai TP acak) bisa ditampilkan sebagai kolom tambahan.</div>
+      <div class="row">
+        <div class="field"><label>Ujian (untuk kolom UTS/STS)</label><select id="rmUjian" class="sel-ujian"></select></div>
+        <div class="field"><label>Mata Pelajaran</label><select id="rmMapel"></select></div>
+        <div class="field"><label>Kelas</label><select id="rmKelas"></select></div>
+        <div class="field"><label>Nilai UTS/STS</label>
+          <select id="rmStsMode">
+            <option value="tidak">Jangan tampilkan</option>
+            <option value="akhir" selected>Nilai Akhir</option>
+            <option value="katrol">Nilai Katrol</option>
+            <option value="keduanya">Keduanya (Nilai Akhir &amp; Katrol)</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary" id="btnRmExportExcel">Excel</button>
+        <button class="btn secondary" id="btnRmExportPDF">PDF</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:0;">
+        <div class="field" style="max-width:240px;"><label>Cari Nama Siswa</label><input type="text" id="rmCariSiswa" placeholder="ketik nama siswa..."></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="scroll-hint">↔️ Geser tabel ke kanan untuk melihat kolom lainnya</div>
+      <div class="table-wrap"><table id="rmTable"><thead></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card" id="rmChartCard" style="display:none;">
+      <h2>Grafik Rata-rata Mapel per Siswa</h2>
+      <div id="rmChartBox"></div>
+    </div>
+  </section>

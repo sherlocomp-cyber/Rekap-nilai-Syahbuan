@@ -1,0 +1,7 @@
+/* ---------- 6. Tata letak halaman ---------- */
+main{max-width:1120px;margin:0 auto;padding:14px 12px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom));}
+section.page{display:none;}
+section.page.active{display:block;}
+html.kb-open .mobile-bottom-nav,html.kb-open #fabBackup,html.kb-open .toast,html.kb-open .undo-bar{display:none!important;}
+html.kb-open main{padding-bottom:16px;}
+
