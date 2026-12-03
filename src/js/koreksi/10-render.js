@@ -41,6 +41,8 @@ function render(){
   if(kd){
     h+='<div class="kk-grid"><div class="card"><h3 style="margin:0 0 8px;">Siswa</h3><div class="kk-belum" id="kkBelum"></div>'+
        '<input type="search" id="kkCari" class="kk-cari" placeholder="🔍 Cari nama siswa ( / )" autocomplete="off" value="'+esc(K.cari)+'">'+
+       '<label class="kk-filter">Urutan <select id="kkUrut">'+
+       [['absen','Urut absen'],['awal','Koreksi: awal dulu'],['akhir','Koreksi: akhir dulu']].map(function(o){return '<option value="'+o[0]+'"'+(K.urut===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>'+
        '<label class="kk-filter"><input type="checkbox" id="kkFilter"'+(K.filter?' checked':'')+'> Hanya yang belum selesai (<span id="kkFilterBag">Bagian '+K.bag+'</span>)</label>'+
        '<div class="kk-siswa" id="kkSiswa"></div></div><div id="kkPanel"></div></div>';
     h+='<div id="kkHasil"></div>';
@@ -62,13 +64,14 @@ function daftarSiswa(){
   var kd=getKunci(false), el=$('kkSiswa'); if(!el||!kd) return;
   var fb=$('kkFilterBag'); if(fb) fb.textContent='Bagian '+K.bag;
   var q=String(K.cari||'').trim().toLowerCase();
-  var html=siswaList().map(function(s,i){
+  var html=siswaTerurut().map(function(x){
+    var s=x.s;
     if(K.filter && s.id!==K.siswaId && selesaiBag(kd,s.id,K.bag)) return '';
     if(q && s.nama.toLowerCase().indexOf(q)<0) return '';
     var lengkap=true;
     ['A','B','C'].forEach(function(bg){ if(nBag(kd,bg)>0 && !selesaiBag(kd,s.id,bg)) lengkap=false; });
     var ak=nilaiAkhirSiswa(kd,s.id);
-    return '<button class="kk-sw'+(s.id===K.siswaId?' aktif':'')+(lengkap?' done':'')+'" data-kk-siswa="'+esc(s.id)+'"><span>'+(i+1)+'. '+esc(s.nama)+'</span><span class="kk-chips">'+chipsSiswa(kd,s.id)+(ak?'<small>'+ak.akhir+'</small>':'')+'</span></button>';
+    return '<button class="kk-sw'+(s.id===K.siswaId?' aktif':'')+(lengkap?' done':'')+'" data-kk-siswa="'+esc(s.id)+'"><span>'+x.absen+'. '+esc(s.nama)+(x.ke?' <small>· ke-'+x.ke+'</small>':'')+'</span><span class="kk-chips">'+chipsSiswa(kd,s.id)+(ak?'<small>'+ak.akhir+'</small>':'')+'</span></button>';
   }).join('');
   el.innerHTML=html||(q?'<div class="empty-note">Tidak ada nama yang cocok.</div>':'<div class="empty-note">🎉 Semua siswa sudah selesai di Bagian '+K.bag+'.</div>');
   updateBelum();
