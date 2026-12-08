@@ -5,6 +5,8 @@
    halaman (ekspor nilai Sumatif/SAS kedua kelas, plus template kosong bila perlu).
    Template tidak dibuat ulang: template asli yang ada diisi lewat XML (rdmSet_).
    Nama file hasil SAMA dengan file asal (jangan diubah: RDM tidak mengenali nama lain).
+   Nilai SAS: bila di tab SAS sudah ditekan "Lihat hasil", SAS baru dari menu itu yang dipakai
+   (menggantikan SAS di file ekspor). Bila belum, SAS dari file ekspor SAS.
    TP tambahan: nilai akhir terendah dari 2 kelas naik ke batas bawah, siswa
    lain naik secara linear (urutan tetap, tidak ada yang turun, maks 100).
    SAS (opsional): hanya dinaikkan untuk siswa yang masih di bawah batas minimal.
@@ -25,9 +27,23 @@ function naBerkas_(jenis, isi){
 }
 function naNamaKelas_(norm){ const k = rdmKelasObj_(norm); return k ? k.nama : norm; }
 
+// SAS baru dari menu SAS (hasil "Lihat hasil" di tab SAS): Map(objek kelas -> Map(nama ternormalisasi -> nilai))
+function naSasMenu_(){
+  const out = new Map();
+  const rc = (typeof _rdmRencana_!=='undefined' && _rdmRencana_) ? _rdmRencana_.sas : null;
+  if(!rc || !rc.kelas) return out;
+  rc.kelas.forEach(k=>{
+    const m = new Map();
+    k.baris.forEach(x=>{ if(x.hasil!==null && x.hasil!==undefined && isFinite(x.hasil)) m.set(tplNorm_(x.nama), x.hasil); });
+    if(m.size) out.set(k.kelas, m);
+  });
+  return out;
+}
+
 function naBaca_(){
+  const menu = naSasMenu_();
   const berkas = [...naBerkas_('sum', true), ...naBerkas_('sas', true)];
-  if(!berkas.length) throw new Error('Belum ada file ekspor nilai Sumatif dan SAS untuk mapel ini. Pilih file RDM di bagian atas.');
+  if(!berkas.length) throw new Error('Belum ada file ekspor nilai Sumatif untuk mapel ini. Pilih file RDM di bagian atas.');
   const kelas = {};
   for(const b of berkas){
     const d = b.data;
@@ -51,9 +67,18 @@ function naBaca_(){
   const nama = Object.keys(kelas).sort();
   const tingkat = n=>{ const m = String(n).trim().match(/^(\d+|[IVXivx]+)/); return m ? m[1].toUpperCase() : String(n); };
   if(nama.length>2 || new Set(nama.map(tingkat)).size>1) throw new Error('Pilih file dari maksimal 2 kelas setingkat.');
+  const sasMenu = [];   // nama kelas yang SAS-nya diambil dari menu SAS
   nama.forEach(n=>{
     const k = kelas[n];
     if(!k.tp.size) throw new Error(`Kelas ${naNamaKelas_(n)}: belum ada file ekspor nilai Sumatif.`);
+    // SAS baru dari menu SAS menggantikan SAS di file ekspor
+    let peta = null;
+    menu.forEach((m, kl)=>{ if(n===tplNormKelas_(kl.nama) || n===tplNormKelas_(kl.id)) peta = m; });
+    if(peta){
+      let ada = false;
+      k.siswa.forEach(s=>{ const v = peta.get(tplNorm_(s.nama)); if(v!==undefined){ s.nilai.sas = v; ada = true; } });
+      if(ada) sasMenu.push(naNamaKelas_(n));
+    }
     k.siswa.forEach(s=>{
       const tp = [...k.tp].map(i=>s.nilai[i]);
       s.lengkap = s.nilai.sas!==undefined && tp.every(v=>v!==undefined);
@@ -62,7 +87,7 @@ function naBaca_(){
       s.na = (2*s.jml/s.n + s.sas)/3;
     });
   });
-  return {kelas, nama, mapel: naMapelNorm_()};
+  return {kelas, nama, mapel: naMapelNorm_(), sasMenu};
 }
 
 // ---------- Hitungan (tidak berubah) ----------
@@ -140,13 +165,16 @@ async function naPratinjau_(){
   if(!naMapelNorm_()) throw new Error('Pilih mapel dulu.');
   hasil.textContent = 'Memproses…';
   const data = naBaca_(), kkm = naAngka_('naKKM',0,100);
+  const catatSas = data.sasMenu.length
+    ? `<div class="rdm-catatan">Kolom SAS memakai nilai baru dari menu SAS (kelas ${escapeHtml(data.sasMenu.join(', '))}).</div>`
+    : '<div class="rdm-catatan">Kolom SAS memakai nilai dari file ekspor SAS (belum ada hasil dari menu SAS).</div>';
   const pakaiTP = rdmEl_('naPakaiTP').checked, pakaiSAS = rdmEl_('naPakaiSAS').checked;
-  if(!pakaiTP && !pakaiSAS){ hasil.innerHTML = naTabel_(data, kkm, 0, false); return; }
+  if(!pakaiTP && !pakaiSAS){ hasil.innerHTML = catatSas + naTabel_(data, kkm, 0, false); return; }
   const atas = pakaiTP ? naAngka_('naAtas',kkm,100) : kkm;
   const maks = pakaiTP ? Math.round(naAngka_('naMaks',1,10)) : 0;
   const k = naRencana_(data, kkm, atas, maks, pakaiTP, pakaiSAS);
   naPlan_ = {data, kkm, k, pakaiSAS};
-  hasil.innerHTML = naRingkas_(data, kkm, k, pakaiSAS) + naTabel_(data, kkm, k, pakaiSAS);
+  hasil.innerHTML = naRingkas_(data, kkm, k, pakaiSAS) + catatSas + naTabel_(data, kkm, k, pakaiSAS);
   rdmEl_('naBuat').disabled = false;
 }
 
@@ -200,10 +228,12 @@ async function naUnduh_(){
 // ---------- Status berkas & penyegaran tab ----------
 function naSyarat_(){
   const pakaiTP = rdmEl_('naPakaiTP').checked, pakaiSAS = rdmEl_('naPakaiSAS').checked;
+  const adaMenu = naSasMenu_().size > 0;
   const d = [
     {teks:'Ekspor nilai Sumatif', ada: naBerkas_('sum', true).length>0, wajib:true},
-    {teks:'Ekspor nilai SAS', ada: naBerkas_('sas', true).length>0, wajib:true}
+    {teks:'SAS baru dari menu SAS', ada: adaMenu, wajib:false}
   ];
+  d.push({teks:'Ekspor nilai SAS', ada: naBerkas_('sas', true).length>0, wajib: !adaMenu});
   if(pakaiTP) d.push({teks:'Template Sumatif kosong', ada: naBerkas_('sum', false).length>0, wajib:true});
   if(pakaiSAS) d.push({teks:'Template SAS', ada: naBerkas_('sas', false).length>0, wajib:false});
   rdmSyarat_(rdmEl_('naSyarat'), d);
@@ -225,7 +255,7 @@ function naSegarkan_(){
 function naPasang_(){
   const angka = (id, label, v)=> `<div class="field"><label for="${id}">${label}</label><input type="number" id="${id}" data-label="${label}" value="${v}"></div>`;
   rdmEl_('rdmPanelNA').innerHTML = `<h3>Nilai Akhir (Sumatif 2 : SAS 1)</h3>
-    <div class="sub">Memakai file RDM yang sudah dipilih di atas: ekspor nilai Sumatif dan SAS kedua kelas. Template kosong hanya perlu untuk TP baru. Template asli diisi, tidak dibuat ulang.</div>
+    <div class="sub">Memakai file RDM yang sudah dipilih di atas: ekspor nilai Sumatif (dan SAS bila belum ada hasil di menu SAS). Bila di tab SAS sudah ditekan "Lihat hasil", nilai SAS baru dari sana yang dipakai. Template kosong hanya perlu untuk TP baru. Template asli diisi, tidak dibuat ulang.</div>
     <div class="rdm-syarat" id="naSyarat"></div>
     <div class="row">${angka('naKKM','Batas minimal (ditandai & target)',70)}</div>
     <h4 style="margin:14px 0 4px;">Fitur tambahan</h4>
