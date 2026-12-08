@@ -104,10 +104,12 @@ function tplPetaSel_(xml, ss){
     else if(v) val = v.textContent;
     peta[c.getAttribute('r')] = val;
   });
+  // KKTP: sel isian yang tampak di template bisa C5 (kolom B tersembunyi). Bila B5 kosong, pakai C5.
+  if(String(peta['B5']===undefined ? '' : peta['B5']).trim()==='' && String(peta['C5']===undefined ? '' : peta['C5']).trim()!=='') peta['B5'] = peta['C5'];
   return peta;
 }
 // Ganti isi satu sel; atribut gaya (s=...) dipertahankan. tipe 's' = teks bersama (val = indeks), selain itu angka.
-function tplIsiSel_(xml, ref, val, tipe){
+function tplIsiSelMentah_(xml, ref, val, tipe){
   const re = new RegExp('<c r="' + ref + '"((?:\\s+[\\w:]+="[^"]*")*)\\s*(?:/>|>[\\s\\S]*?</c>)');
   let ketemu = false;
   const out = xml.replace(re, (m, attrs)=>{
@@ -115,6 +117,17 @@ function tplIsiSel_(xml, ref, val, tipe){
     return '<c r="' + ref + '"' + attrs + (tipe==='s' ? ' t="s"' : '') + '><v>' + val + '</v></c>';
   });
   return ketemu ? out : null;
+}
+function tplIsiSel_(xml, ref, val, tipe){
+  const out = tplIsiSelMentah_(xml, ref, val, tipe);
+  if(out===null) return null;
+  // KKTP (B5): bila B5 dan C5 TIDAK digabung, sel isian yang tampak adalah C5 (kolom B tersembunyi),
+  // jadi C5 ikut diisi. Bila digabung (B5:C5 dst.), cukup B5.
+  if(ref==='B5' && !/<mergeCell\s+ref="B5:[C-Z]+5"/.test(out)){
+    const dua = tplIsiSelMentah_(out, 'C5', val, tipe);
+    if(dua!==null) return dua;
+  }
+  return out;
 }
 function tplUnduh_(blob, nama){
   const a = document.createElement('a');
