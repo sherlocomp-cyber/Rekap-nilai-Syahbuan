@@ -428,18 +428,21 @@ function rdmKKTPSegarkan_(){
 function rdmPromptMateri_(mapel, kelompok, mulai, jumlah){
   const akhir = mulai + jumlah - 1;
   return [
-    `Dari soal atau buku yang saya lampirkan, buat ${jumlah} materi TP singkat untuk mapel ${mapel||'-'} kelas ${kelompok||'-'}, yaitu TP ${mulai} sampai TP ${akhir}.`,
+    `Dari soal atau buku yang saya lampirkan, buat ${jumlah} materi TP untuk mapel ${mapel||'-'} kelas ${kelompok||'-'}, yaitu TP ${mulai} sampai TP ${akhir}.`,
     '',
     'Aturan:',
-    '- Tulis langsung materinya saja, berupa frasa singkat (3-10 kata).',
+    '- Tulis langsung materinya saja, berupa satu frasa padat 8-15 kata (maksimal satu baris, kira-kira 100 karakter).',
+    '- Sebutkan pokok bahasan DAN cakupannya yang khas (mis. kosakata, percakapan, kaidah, atau konsep apa), bukan hanya judul bab.',
+    '- Contoh panjang yang pas: "Kosakata nama-nama hewan beserta ciri dan tempat hidupnya dalam bahasa Arab".',
+    '- Terlalu pendek (hindari): "Hewan". Terlalu panjang (hindari): lebih dari satu kalimat atau berisi rincian soal.',
     '- JANGAN memakai kalimat tujuan seperti "Siswa mampu...", "Peserta didik dapat...", atau sejenisnya.',
     '- Isi materi hanya dari soal atau buku yang saya lampirkan, jangan menambah dari luar.',
     '- Urutkan sesuai urutan di lampiran.',
     `- Jumlahnya tepat ${jumlah} materi.`,
     '',
     'Format jawaban (satu materi per baris, bernomor, tanpa kalimat pembuka atau penutup, tanpa tabel, tanpa tebal/miring):',
-    `${mulai}. materi singkat`,
-    `${mulai+1}. materi singkat`,
+    `${mulai}. materi`,
+    `${mulai+1}. materi`,
     '...'
   ].join('\n');
 }
