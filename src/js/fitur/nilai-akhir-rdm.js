@@ -185,7 +185,8 @@ async function naUnduh_(){
       if(v!==undefined) xml = rdmSet_(xml, 'F'+x.baris, v);
     });
     d.zip.file(sh.path, xml, {createFolders:false});
-    siap.push({nama: b.nama, blob: await rdmPenulis_(d).blob()});
+    // Nama diberi akhiran _SAS-baru agar tidak tertukar dengan file ekspor/template asal yang namanya sama
+    siap.push({nama: b.nama.replace(/(\.xlsx)?$/i, '_SAS-baru.xlsx'), blob: await rdmPenulis_(d).blob()});
   }
   if(!siap.length) throw new Error('Tidak ada file yang perlu dibuat: semua siswa sudah mencapai batas minimal.');
   rdmUnduhan_(rdmEl_('naUnduh'), siap);
