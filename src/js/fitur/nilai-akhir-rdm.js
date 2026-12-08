@@ -2,7 +2,8 @@
    NILAI AKHIR RDM = (2 x rata-rata Sumatif + 1 x SAS) / 3, dan TP tambahan.
    TP tambahan: nilai akhir terendah dari 2 kelas naik ke batas bawah, siswa
    lain naik secara linear (urutan tetap, tidak ada yang turun, maks 100).
-   SAS (opsional): hanya dinaikkan untuk siswa yang masih di bawah batas bawah.
+   SAS (opsional): hanya dinaikkan untuk siswa yang masih di bawah batas minimal.
+   Alur: "Lihat nilai" (pratinjau, tanpa file) -> "Unduh file hasil" (sama persis dengan pratinjau).
    ========================================================================= */
 // Semua nilai yang ditulis ke template dijaga 0..100
 const rdmSetAsli_ = rdmSet_;
@@ -37,7 +38,8 @@ async function naBaca_(){
     });
   }
   const nama = Object.keys(kelas).sort();
-  if(nama.length>2 || new Set(nama.map(n=>parseInt(n,10))).size>1) throw new Error('Pilih file dari maksimal 2 kelas setingkat.');
+  const tingkat = n=>{ const m = String(n).trim().match(/^(\d+|[IVXivx]+)/); return m ? m[1].toUpperCase() : String(n); };
+  if(nama.length>2 || new Set(nama.map(tingkat)).size>1) throw new Error('Pilih file dari maksimal 2 kelas setingkat.');
   nama.forEach(n=>{
     const k = kelas[n];
     if(!k.tp.size) throw new Error(`Kelas ${n}: belum ada file nilai Sumatif.`);
@@ -99,20 +101,47 @@ function naTabel_(data, batas, k, sas){
   }).join('');
 }
 
-async function naProses_(terapkan){
+// Hasil pratinjau yang siap diunduh (apa yang dilihat = apa yang diunduh)
+let naPlan_ = null;
+
+function naAngka_(id, a, b){
+  const el = rdmEl_(id), v = Number(el.value);
+  if(el.value==='' || !(v>=a && v<=b)) throw new Error(`Isian "${el.dataset.label}" harus ${a} sampai ${b}.`);
+  return v;
+}
+
+function naRingkas_(data, kkm, k, sas){
+  let naik = 0, kurang = 0, total = 0;
+  data.nama.forEach(n=> data.kelas[n].siswa.forEach(s=>{
+    if(!s.lengkap) return;
+    total++;
+    if(s.sasBaru!==s.sas) naik++;
+    if(Math.round(s.naBaru)<kkm) kurang++;
+  }));
+  const bagian = [];
+  if(k) bagian.push(`${k} TP baru`);
+  if(sas) bagian.push(`SAS naik untuk ${naik} siswa`);
+  return `<div class="${kurang ? 'bad' : 'ok'}"><strong>${bagian.join(', ')}. ${kurang ? `${kurang} dari ${total} siswa masih di bawah ${kkm}.` : `Semua ${total} siswa sudah ${kkm} ke atas.`}</strong> Cek tabel, lalu tekan "Unduh file hasil".</div>`;
+}
+
+async function naPratinjau_(){
+  naPlan_ = null; rdmEl_('naBuat').disabled = true;
   const hasil = rdmEl_('naHasil');
   hasil.textContent = 'Memproses…';
-  const angka = (id, a, b)=>{
-    const v = Number(rdmEl_(id).value);
-    if(rdmEl_(id).value==='' || !(v>=a && v<=b)) throw new Error(`Isian "${rdmEl_(id).dataset.label}" harus ${a} sampai ${b}.`);
-    return v;
-  };
-  const data = await naBaca_(), kkm = angka('naKKM',0,100);
-  if(!terapkan){ hasil.innerHTML = naTabel_(data, kkm, 0, false); return; }
+  const data = await naBaca_(), kkm = naAngka_('naKKM',0,100);
   const pakaiTP = rdmEl_('naPakaiTP').checked, pakaiSAS = rdmEl_('naPakaiSAS').checked;
-  if(!pakaiTP && !pakaiSAS) throw new Error('Hidupkan TP tambahan atau ubah SAS terlebih dahulu.');
-  const bawah = angka('naBawah',0,100), atas = pakaiTP ? angka('naAtas',bawah,100) : bawah;
-  const k = naRencana_(data, bawah, atas, pakaiTP ? Math.round(angka('naMaks',1,10)) : 0, pakaiTP, pakaiSAS);
+  if(!pakaiTP && !pakaiSAS){ hasil.innerHTML = naTabel_(data, kkm, 0, false); return; }
+  const atas = pakaiTP ? naAngka_('naAtas',kkm,100) : kkm;
+  const maks = pakaiTP ? Math.round(naAngka_('naMaks',1,10)) : 0;
+  const k = naRencana_(data, kkm, atas, maks, pakaiTP, pakaiSAS);
+  naPlan_ = {data, kkm, k, pakaiSAS};
+  hasil.innerHTML = naRingkas_(data, kkm, k, pakaiSAS) + naTabel_(data, kkm, k, pakaiSAS);
+  rdmEl_('naBuat').disabled = false;
+}
+
+async function naUnduh_(){
+  if(!naPlan_) throw new Error('Tekan "Lihat nilai" dulu untuk melihat hasilnya.');
+  const {data, kkm, k} = naPlan_;
   const tpl = {};
   for(const f of (k ? rdmEl_('naTpl').files : [])){ const d = await rdmBaca_(f); if(d.mapel===data.mapel) tpl[d.kelas] = {d, f}; }
   const materi = rdmEl_('naMateri').value.trim();
@@ -148,8 +177,9 @@ async function naProses_(terapkan){
     t.d.zip.file(sh.path, xml, {createFolders:false});
     siap.push({w: rdmPenulis_(t.d), nama: t.f.name});
   }
+  if(!siap.length) throw new Error('Tidak ada file yang perlu dibuat: semua siswa sudah mencapai batas minimal.');
   for(const s of siap){ await s.w.unduh(s.nama); await new Promise(r=>setTimeout(r,800)); }
-  hasil.innerHTML = `<div class="ok"><strong>${k} TP tambahan, SAS ${ubah.length ? 'diubah' : 'tidak diubah'}, ${siap.length} file terunduh.</strong></div>` + naTabel_(data, kkm, k, pakaiSAS);
+  rdmEl_('naHasil').insertAdjacentHTML('afterbegin', `<div class="ok"><strong>${siap.length} file terunduh.</strong></div>`);
 }
 
 (function(){
@@ -158,34 +188,44 @@ async function naProses_(terapkan){
   const kartu = document.createElement('div');
   kartu.className = 'card';
   kartu.innerHTML = `<h3>Nilai Akhir (Sumatif 2 : SAS 1)</h3>
-    <small class="hint">Pilih sekaligus file nilai Sumatif dan SAS (hasil ekspor atau template terisi) dari kedua kelas.</small>
+    <small class="hint">Pilih sekaligus file nilai Sumatif dan SAS (hasil ekspor atau template terisi) dari kedua kelas, lalu tekan "Lihat nilai". File baru dibuat setelah Anda menekan "Unduh file hasil".</small>
     ${file('naFile','File nilai')}
-    <div class="row">${angka('naKKM','Tandai di bawah',70)}</div>
-    <button type="button" class="btn secondary" id="naHitung">Hitung nilai akhir</button>
+    <div class="row">${angka('naKKM','Batas minimal (ditandai & target)',70)}</div>
     <h4 style="margin:14px 0 4px;">Fitur tambahan</h4>
     <label style="display:block;padding:6px 0;"><input type="checkbox" id="naPakaiTP" checked> TP tambahan otomatis</label>
-    <label style="display:block;padding:6px 0;"><input type="checkbox" id="naPakaiSAS"> Ubah SAS bila masih di bawah batas bawah</label>
-    <div class="row">${angka('naBawah','Batas bawah',70)}</div>
+    <label style="display:block;padding:6px 0;"><input type="checkbox" id="naPakaiSAS"> Ubah SAS bila TP belum cukup</label>
     <div id="naBagTP"><div class="row">${angka('naAtas','Batas atas',98)}${angka('naMaks','Maksimal TP baru',5)}</div>
       ${file('naTpl','Template Sumatif kosong (tiap kelas)')}
       <div class="field"><label>Materi TP tambahan</label><textarea id="naMateri" rows="2" maxlength="300"></textarea></div></div>
     <div id="naBagSAS">${file('naTplSas','Template SAS (tiap kelas)')}</div>
-    <button type="button" class="btn" id="naBuat">Terapkan & unduh</button>
+    <div class="row"><button type="button" class="btn secondary" id="naHitung">Lihat nilai</button>
+    <button type="button" class="btn" id="naBuat" disabled>Unduh file hasil</button></div>
     <div id="naHasil" style="margin-top:10px;"></div>`;
   rdmEl_('rdmLaporan').parentNode.insertBefore(kartu, rdmEl_('rdmLaporan'));
-  // Pilihan hidup/mati diingat di perangkat
-  const bagian = [['naPakaiTP','naBagTP'],['naPakaiSAS','naBagSAS']];
-  bagian.forEach(([id,bag])=>{
+  // Pilihan & isian diingat di perangkat
+  ['naKKM','naAtas','naMaks','naMateri'].forEach(id=>{
+    const el = rdmEl_(id), simpan = lsGet_(id);
+    if(simpan!==null && simpan!==undefined) el.value = simpan;
+    el.addEventListener('change', ()=> lsSet_(id, el.value));
+  });
+  [['naPakaiTP','naBagTP'],['naPakaiSAS','naBagSAS']].forEach(([id,bag])=>{
     const cek = rdmEl_(id), simpan = lsGet_(id);
     if(simpan!==null && simpan!==undefined) cek.checked = simpan==='1';
     const tampil = ()=>{ rdmEl_(bag).style.display = cek.checked ? '' : 'none'; };
-    cek.addEventListener('change', ()=>{ lsSet_(id, cek.checked ? '1' : '0'); rdmEl_('naHasil').innerHTML = ''; tampil(); });
+    cek.addEventListener('change', ()=>{ lsSet_(id, cek.checked ? '1' : '0'); tampil(); });
     tampil();
   });
-  [['naHitung',false],['naBuat',true]].forEach(([id,buat])=> rdmEl_(id).addEventListener('click', async e=>{
-    e.target.disabled = true;
-    try{ await naProses_(buat); }
-    catch(err){ logWarn_('Nilai akhir RDM gagal:', err); rdmEl_('naHasil').innerHTML = `<div class="bad">${escapeHtml(err.message||'Gagal memproses file.')}</div>`; }
-    finally{ e.target.disabled = false; }
+  // Ubah isian yang memengaruhi hitungan: pratinjau lama dibuang, tombol unduh mati
+  ['naFile','naKKM','naAtas','naMaks','naPakaiTP','naPakaiSAS'].forEach(id=>{
+    const basi = ()=>{ naPlan_ = null; rdmEl_('naBuat').disabled = true; rdmEl_('naHasil').innerHTML = ''; };
+    rdmEl_(id).addEventListener('change', basi);
+    if(rdmEl_(id).type==='number') rdmEl_(id).addEventListener('input', basi);
+  });
+  [['naHitung', naPratinjau_],['naBuat', naUnduh_]].forEach(([id,fn])=> rdmEl_(id).addEventListener('click', async e=>{
+    const tombol = e.currentTarget;
+    tombol.disabled = true;
+    try{ await fn(); }
+    catch(err){ logWarn_('Nilai akhir RDM gagal:', err); rdmEl_('naHasil').innerHTML = `<div class="bad">${escapeHtml(err.message||'Gagal memproses file.')}</div>`; if(fn===naPratinjau_) naPlan_ = null; }
+    finally{ tombol.disabled = fn===naUnduh_ ? !naPlan_ : false; }
   }));
 })();
