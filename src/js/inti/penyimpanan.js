@@ -47,6 +47,8 @@ function defaultDB(){
     // Tombstone umum untuk mapel/kelas/siswa/kunci uts & hnKolomConfig: "jenis:kunci" -> waktu hapus (+)
     // atau waktu dihidupkan kembali (-). Mencegah data yang sengaja dihapus hidup lagi saat sinkron.
     tombstone: {},
+    // Riwayat nilai hasil Isi Template RDM (fitur/riwayat-rdm.js): id -> entri (tidak diubah setelah dibuat)
+    riwayatRdm: {},
     updatedAt: 0
   };
 }

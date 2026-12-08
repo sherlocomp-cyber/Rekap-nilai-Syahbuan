@@ -32,6 +32,7 @@ Berkas `js/koreksi/*` adalah potongan **satu IIFE** (dibuka di `01-awal.js`, dit
 | Rekap per mapel | `fitur/rekap-mapel.js` | `halaman/rekapmapel.html` |
 | Rapor ringkas | `fitur/rapor.js` | `halaman/rapor.html` |
 | Isi template Excel (SAS & Sumatif) | `fitur/template-excel.js` | — |
+| Isi Template RDM (Sumatif, SAS, Nilai Akhir, Riwayat) | `fitur/template-rdm.js`, `nilai-akhir-rdm.js`, `riwayat-rdm.js` (`DB.riwayatRdm`, tombstone `rdm:`) | dibuat dari JS |
 | Remedial | `fitur/rekap-remedial.js` | `halaman/remedial.html` |
 | Pengerjaan tugas | `fitur/rekap-tugas.js` | `halaman/rekaptugas.html` |
 | Ekspor Excel / PDF | `fitur/ekspor.js`, `ekspor-pdf.js` | — |

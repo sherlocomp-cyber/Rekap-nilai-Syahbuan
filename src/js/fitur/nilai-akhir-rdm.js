@@ -77,6 +77,12 @@ function naBaca_(){
   const nama = Object.keys(kelas).sort();
   const tingkat = n=>{ const m = String(n).trim().match(/^(\d+|[IVXivx]+)/); return m ? m[1].toUpperCase() : String(n); };
   if(nama.length>2 || new Set(nama.map(tingkat)).size>1) throw new Error('Pilih file dari maksimal 2 kelas setingkat.');
+  // Salinan nilai asli dari file ekspor (sebelum ditambah/ditimpa menu Sumatif/SAS), untuk Riwayat
+  nama.forEach(n=>{
+    const k = kelas[n];
+    k.tpEks = [...k.tp].sort((a,b)=> a-b);
+    k.siswa.forEach(s=>{ s.eks = Object.assign({}, s.nilai); });
+  });
   const sasMenu = [];   // nama kelas yang SAS-nya diambil dari menu SAS
   const sumMenu = [];   // {kelas, tp:[no]}: TP baru yang diambil dari menu Sumatif
   nama.forEach(n=>{
@@ -265,8 +271,47 @@ async function naUnduh_(){
     d.zip.file(sh.path, xml, {createFolders:false});
     siap.push({nama: b.nama, blob: await w.blob()});
   }
-  if(!siap.length) throw new Error('Tidak ada file yang perlu dibuat: semua siswa sudah mencapai batas minimal.');
+  // Riwayat: rapor akhir asli (hanya dari ekspor) dan hasil perubahannya. Sekali per "Lihat nilai".
+  if(!naPlan_.tersimpan && typeof rrSimpan_==='function'){ naRiwayat_(naPlan_); naPlan_.tersimpan = true; }
+  if(!siap.length) throw new Error('Tidak ada file yang perlu dibuat: semua siswa sudah mencapai batas minimal. Nilainya tetap dicatat di tab Riwayat.');
   rdmUnduhan_(rdmEl_('naUnduh'), siap);
+}
+
+// ---------- Riwayat (riwayat-rdm.js) ----------
+// Kolom: semua TP (ekspor + menu Sumatif), TP tambahan, rata Sumatif, SAS, Nilai Akhir.
+// "Asli" = hanya dari file ekspor; "baru" = yang dipakai/dihasilkan di sini.
+function naRiwayat_(plan){
+  const {data, kkm, k, pakaiSAS} = plan;
+  const mapel = rdmEl_('rdmMapel').value;
+  data.nama.forEach(n=>{
+    const kl = data.kelas[n], tp = [...kl.tp].sort((a,b)=> a-b);
+    const mulai = Math.max(...kl.tp) + 1, tambah = Array.from({length: k}, (_, i)=> mulai + i);
+    const kolom = [...tp.map(no=> 'TP '+no), ...tambah.map(no=> 'TP '+no+' (tambahan)'), 'Rata Sumatif', 'SAS', 'Nilai Akhir'];
+    let naik = 0;
+    const baris = [...kl.siswa.values()].map(s=>{
+      const eks = s.eks || {};
+      const rA = rrRata_(kl.tpEks.map(no=> eks[no]));
+      const naA = (rA!==null && rrAda_(eks.sas)) ? Math.round((2*rA + eks.sas)/3) : null;
+      const asli = [...tp.map(no=> eks[no]), ...tambah.map(()=> null), rrBulat_(rA, 1), eks.sas, naA];
+      let baru;
+      if(s.lengkap){
+        const rata = (s.jml + k*s.tpBaru)/(s.n + k);
+        if(s.sasBaru!==s.sas) naik++;
+        baru = [...tp.map(no=> s.nilai[no]), ...tambah.map(()=> s.tpBaru), rrBulat_(rata, 1), s.sasBaru, Math.round(s.naBaru)];
+      }else{
+        baru = [...tp.map(no=> s.nilai[no]), ...tambah.map(()=> null), null, s.nilai.sas, null];
+      }
+      return {nama: s.nama, asli, baru};
+    });
+    const nm = naNamaKelas_(n), ket = [`Batas minimal ${kkm}`];
+    const sm = (data.sumMenu||[]).find(x=> x.kelas===nm);
+    if(sm) ket.push(`TP ${sm.tp.join(', ')} dari menu Sumatif`);
+    if((data.sasMenu||[]).includes(nm)) ket.push('SAS dari menu SAS');
+    if(k) ket.push(`${k} TP tambahan`);
+    if(pakaiSAS) ket.push(`SAS dinaikkan untuk ${naik} siswa`);
+    rrSimpan_('na', mapel, nm, kolom, baris, ket.join(', ') + '. Nilai asli = hanya dari file ekspor.');
+  });
+  rrSelesai_(data.nama.length);
 }
 
 // ---------- Status berkas & penyegaran tab ----------

@@ -292,7 +292,7 @@ async function rdmPratinjauSas_(wadah){
     if(!r.terisi) throw new Error(`Kelas ${x.kelas.nama}: tidak ada nilai yang bisa diisi.`);
     return Object.assign({kelas: x.kelas, tplB: x.tplB, eksB: x.eksB, sumber, adaEks: !!eks}, r);
   });
-  _rdmRencana_.sas = {kelas: rencana.map(r=> ({kelas: r.kelas, tplB: r.tplB, baris: r.baris}))};
+  _rdmRencana_.sas = {kelas: rencana.map(r=> ({kelas: r.kelas, tplB: r.tplB, baris: r.baris, adaEks: r.adaEks}))};
   const banyak = rencana.length > 1;
   const bagian = rencana.map(r=>{
     const kolom = (r.adaEks ? ['Ekspor'] : []).concat(r.sumber.map(s=> s.grup + ' · ' + s.label), ['SAS']);
@@ -328,6 +328,15 @@ async function rdmUnduhSas_(wadah){
     files.push({nama: rdmNamaUnik_(files, k.tplB.nama, k.kelas), blob: await w.blob()});
   }
   rdmUnduhan_(wadah, files);
+  // Riwayat: SAS asli (ekspor) -> SAS hasil. Sekali per pratinjau (unduh ulang tidak mencatat dobel).
+  if(!rc.tersimpan && typeof rrSimpan_==='function'){
+    const mapel = rdmPilihan_().mapel;
+    rc.kelas.forEach(k=> rrSimpan_('sas', mapel, k.kelas.nama, ['SAS'],
+      k.baris.map(x=> ({nama: x.nama, asli: [k.adaEks && x.sel.length ? x.sel[x.sel.length-1] : null], baru: [x.hasil]})),
+      k.adaEks ? 'SAS = rata-rata nilai ekspor dan nilai yang dicentang.' : 'SAS = rata-rata nilai yang dicentang (tanpa file ekspor SAS).'));
+    rc.tersimpan = true;
+    rrSelesai_(rc.kelas.length);
+  }
 }
 
 /* ----- Sumatif ----- */
@@ -409,6 +418,33 @@ async function rdmUnduhSum_(wadah){
     files.push({nama: rdmNamaUnik_(files, k.tplB.nama, k.kelas), blob: await w.blob()});
   }
   rdmUnduhan_(wadah, files);
+  if(!rc.tersimpan && typeof rrSimpan_==='function'){ rdmRiwayatSum_(rc); rc.tersimpan = true; }
+}
+// Riwayat Sumatif: TP lama dari ekspor (tetap) + TP baru, dan rata-rata Sumatif sebelum/sesudah
+function rdmRiwayatSum_(rc){
+  const mapel = rdmPilihan_().mapel;
+  rc.kelas.forEach(k=>{
+    const eks = rdmEksSum_(k.kelas), lama = [];
+    if(eks) eks.data.sheets.forEach(e=>{
+      const n = rdmNomorEks_(e);
+      if(rdmNoSum_(e.nama)===null || !n || !e.siswa.some(x=>x.nilai!==null)) return;
+      lama.push({no: n, nilai: new Map(e.siswa.map(x=> [tplNorm_(x.nama), x.nilai]))});
+    });
+    lama.sort((a,b)=> a.no-b.no);
+    const baru = k.tp.filter(t=> t.terisi);
+    const kolom = [...lama.map(t=> 'TP '+t.no), ...baru.map(t=> 'TP '+t.no+' (baru)'), 'Rata Sumatif'];
+    const baris = (k.tp[0] ? k.tp[0].baris : []).map((x,i)=>{
+      const vLama = lama.map(t=> t.nilai.get(tplNorm_(x.nama)));
+      const vBaru = baru.map(t=> t.baris[i] ? t.baris[i].hasil : null);
+      const rA = rrRata_(vLama), rB = rrRata_([...vLama, ...vBaru]);
+      return {nama: x.nama,
+        asli: [...vLama, ...vBaru.map(()=> null), rrBulat_(rA, 1)],
+        baru: [...vLama, ...vBaru, rrBulat_(rB, 1)]};
+    });
+    rrSimpan_('sum', mapel, k.kelas.nama, kolom, baris,
+      `${baru.length} TP baru` + (lama.length ? `, TP lama ${lama.length} dari ekspor.` : ' (tanpa file ekspor Sumatif).'));
+  });
+  rrSelesai_(rc.kelas.length);
 }
 
 /* ---------- Pengisian KKTP di template hasil ---------- */
@@ -597,21 +633,23 @@ function rdmReset_(){
   if(typeof naSegarkan_==='function') naSegarkan_();
 }
 function rdmTab_(t){
-  if(!['sum','sas','na'].includes(t)) t = 'sum';
+  if(!['sum','sas','na','riw'].includes(t)) t = 'sum';
   rdmEl_('rdmTab').querySelectorAll('button').forEach(b=> b.classList.toggle('active', b.dataset.tab===t));
 
-  [['sum','rdmPanelSum'],['sas','rdmPanelSas'],['na','rdmPanelNA']].forEach(([k,id])=>{ rdmEl_(id).style.display = k===t ? '' : 'none'; });
+  [['sum','rdmPanelSum'],['sas','rdmPanelSas'],['na','rdmPanelNA'],['riw','rdmPanelRiw']].forEach(([k,id])=>{ rdmEl_(id).style.display = k===t ? '' : 'none'; });
   rdmEl_('rdmMateriBox').style.display = (t==='sum' || t==='na') ? '' : 'none';
-  rdmEl_('rdmFKelas').style.display = t==='na' ? 'none' : '';
-  rdmEl_('rdmFBulat').style.display = t==='na' ? 'none' : '';
+  rdmEl_('rdmFKelas').style.display = (t==='na' || t==='riw') ? 'none' : '';
+  rdmEl_('rdmFBulat').style.display = (t==='na' || t==='riw') ? 'none' : '';
   lsSet_('rdmTab', t);
   if(t==='na' && typeof naSegarkan_==='function') naSegarkan_();
+  if(t==='riw' && typeof rrSegarkan_==='function') rrSegarkan_();
 }
 function rdmRender_(){
   fillKelasSelect(rdmEl_('rdmKelas')); fillMapelSelect(rdmEl_('rdmMapel'));
   rdmGambarDaftar_();
   rdmGambarSas_(); rdmGambarTP_(); renderMateriTP_(true);
   if(typeof naSegarkan_==='function') naSegarkan_();
+  if(typeof rrSegarkan_==='function') rrSegarkan_();
 }
 
 (function(){
@@ -670,6 +708,7 @@ function rdmRender_(){
       <button type="button" role="tab" data-tab="sum">Sumatif</button>
       <button type="button" role="tab" data-tab="sas">SAS</button>
       <button type="button" role="tab" data-tab="na">Nilai Akhir</button>
+      <button type="button" role="tab" data-tab="riw">Riwayat</button>
     </div>
   </div>
   <div class="card" id="rdmPanelSum">
@@ -722,6 +761,7 @@ function rdmRender_(){
     <div data-rdm-hasil id="rdmUnduhSas"></div>
   </div>
   <div class="card" id="rdmPanelNA"></div>
+  <div class="card" id="rdmPanelRiw"></div>
   <details class="settings-block" id="rdmMateriBox">
     <summary>Daftar materi per TP</summary>
     <div style="margin-top:10px;">
@@ -749,7 +789,7 @@ function rdmRender_(){
   window.gotoPage = function(p){ asli(p); if(p==='rdm'){ try{ rdmRender_(); }catch(e){ logWarn_('Halaman RDM gagal:', e); } } };
 
   /* ----- pengait ----- */
-  const ubahPilihan = ()=>{ materiTPSimpanLangsung_(); rdmReset_(); };
+  const ubahPilihan = ()=>{ materiTPSimpanLangsung_(); rdmReset_(); if(typeof rrRender_==='function') rrRender_(); };
   fillKelasSelect(rdmEl_('rdmKelas')); fillMapelSelect(rdmEl_('rdmMapel'));
   rdmEl_('rdmKelas').addEventListener('change', ubahPilihan);
   rdmEl_('rdmMapel').addEventListener('change', ubahPilihan);

@@ -146,6 +146,7 @@ function terapkanTombstone_(db){
       Object.keys(db.utsLain[id] || {}).forEach(k=>{ if(sudahDihapus_(db, 'utsl', id+'@@'+k)) delete db.utsLain[id][k]; });
     });
     Object.keys(db.hnKolomConfig || {}).forEach(k=>{ if(sudahDihapus_(db, 'hnkol', k)) delete db.hnKolomConfig[k]; });
+    Object.keys(db.riwayatRdm || {}).forEach(k=>{ if(sudahDihapus_(db, 'rdm', k)) delete db.riwayatRdm[k]; });
   }
   const th = db.tugasTombstone;
   if(th){
