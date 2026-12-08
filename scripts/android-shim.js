@@ -24,7 +24,9 @@
     var fname = (name || 'berkas').replace(/[\\\/:*?"<>|]+/g, '-');
     var P = C.Plugins || {};
     if (!P.Filesystem || !P.Share) throw new Error('Plugin Filesystem/Share tidak tersedia');
-    var w = await P.Filesystem.writeFile({ path: fname, data: data, directory: 'CACHE', recursive: true });
+    // Subfolder unik per unduhan: nama berkas tetap sama, tetapi URI-nya selalu baru,
+    // jadi aplikasi penerima tidak bisa menampilkan salinan lama bernama sama.
+    var w = await P.Filesystem.writeFile({ path: 'unduh/' + Date.now() + '/' + fname, data: data, directory: 'CACHE', recursive: true });
     await P.Share.share({ title: fname, dialogTitle: 'Simpan / bagikan berkas', files: [w.uri] });
   }
   function handle(a) {
