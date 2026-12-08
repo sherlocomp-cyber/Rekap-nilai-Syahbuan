@@ -61,17 +61,25 @@ function rdmKelasObj_(norm){ return DB.kelasList.find(k=> tplNormKelas_(k.nama)=
 function rdmMapelNama_(norm){ return DB.mapelList.find(m=> tplNorm_(m)===norm) || null; }
 function rdmPilihan_(){ return {kelas: getKelasObj(rdmEl_('rdmKelas').value), mapel: rdmEl_('rdmMapel').value}; }
 function rdmKelasCocok_(b, kelas){ return b.data.kelas===tplNormKelas_(kelas.nama) || b.data.kelas===tplNormKelas_(kelas.id); }
-function rdmBerkasUntuk_(jenis, isi){
-  const {kelas, mapel} = rdmPilihan_();
-
+// Kelas paralel = semua kelas satu tingkat (kelompok) dengan kelas yang dipilih, mis. 4A dan 4B
+function rdmParalel_(){
+  const k = rdmPilihan_().kelas;
+  return k ? (DB.kelasList||[]).filter(x=> String(x.kelompok)===String(k.kelompok)) : [];
+}
+function rdmBerkasUntuk_(jenis, isi, kls){
+  const p = rdmPilihan_(), kelas = kls || p.kelas, mapel = p.mapel;
   if(!kelas || !mapel) return [];
   return _rdmBerkas_.filter(b=> b.jenis===jenis && b.isi===isi && rdmKelasCocok_(b, kelas) && b.data.mapel===tplNorm_(mapel));
 }
-function rdmEksSum_(){
-  const a = rdmBerkasUntuk_('sum', true);
+function rdmEksSum_(kls){
+  const a = rdmBerkasUntuk_('sum', true, kls);
   return a.length ? a.reduce((p,q)=> rdmTPTerakhirDari_(q.data) > rdmTPTerakhirDari_(p.data) ? q : p) : null;
 }
-function rdmTPTerakhir_(){ const e = rdmEksSum_(); return e ? rdmTPTerakhirDari_(e.data) : 0; }
+// Dengan kelas: TP terakhir di ekspor kelas itu. Tanpa kelas: yang terbesar di antara kelas paralel (untuk penomoran tampilan).
+function rdmTPTerakhir_(kls){
+  if(kls){ const e = rdmEksSum_(kls); return e ? rdmTPTerakhirDari_(e.data) : 0; }
+  return Math.max(0, ...rdmParalel_().map(k=> rdmTPTerakhir_(k)));
+}
 function rdmJenisTeks_(b){ return (b.jenis==='sum' ? 'Sumatif' : 'SAS') + (b.isi ? ' ekspor' : ' template'); }
 
 async function rdmTambahBerkas_(files){
@@ -114,8 +122,8 @@ function rdmGambarDaftar_(galat){
 }
 
 /* ---------- Daftar nilai yang bisa dipilih ---------- */
-function rdmSumber_(){
-  const kelas = getKelasObj(rdmEl_('rdmKelas').value), mapel = rdmEl_('rdmMapel').value;
+function rdmSumber_(kls){
+  const kelas = kls || getKelasObj(rdmEl_('rdmKelas').value), mapel = rdmEl_('rdmMapel').value;
   const out = [];
   if(!kelas || !mapel) return out;
   daftarUjian_().forEach(u=>{
@@ -145,9 +153,9 @@ function rdmCentang_(sumber, pilih, attr){
   return grup.map(g=> `<div class="rdm-grup"><div class="rdm-grup-j">${escapeHtml(g)}</div><div class="rk-cek">` +
     sumber.filter(s=>s.grup===g).map(s=> `<label><input type="checkbox" ${attr} value="${escapeHtml(s.k)}"${pilih.has(s.k)?' checked':''}> <span>${escapeHtml(s.label)}</span></label>`).join('') + '</div></div>').join('');
 }
-function rdmPilihSumber_(semua, set){
+function rdmPilihSumber_(semua, set, kelas){
   const a = semua.filter(s=> set.has(s.k));
-  if(a.length!==set.size) throw new Error('Ada pilihan nilai yang sudah tidak ada. Pilih ulang.');
+  if(a.length!==set.size) throw new Error((kelas ? `Kelas ${kelas.nama}: ` : '') + 'ada pilihan nilai yang belum ada di kelas ini. Pilih ulang.');
   return a;
 }
 
@@ -249,100 +257,149 @@ function rdmBasi_(jenis){
   rdmEl_(jenis==='sum' ? 'rdmUnduhSum' : 'rdmUnduhSas').innerHTML = '';
 }
 
+/* ----- Pembantu kelas paralel ----- */
+function rdmNamaUnik_(files, nama, kelas){
+  return files.some(f=> f.nama===nama) ? nama.replace(/(\.xlsx)?$/i, '_' + String(kelas.nama).replace(/[^\w]+/g,'') + '.xlsx') : nama;
+}
+function rdmCatatanKelas_(diproses, semua){
+  const lewat = semua.filter(k=> !diproses.some(x=> x.id===k.id));
+  return '<div class="rdm-catatan">Diproses: ' + escapeHtml(diproses.map(k=>k.nama).join(', ')) + '.' +
+    (lewat.length ? ' Dilewati (tidak ada file): ' + escapeHtml(lewat.map(k=>k.nama).join(', ')) + '.' : '') + '</div>';
+}
+
 /* ----- SAS ----- */
+// Semua kelas paralel (satu tingkat) yang file SAS-nya dipilih diproses bersama; hasilnya satu file per kelas.
 async function rdmPratinjauSas_(wadah){
   const {kelas, mapel} = rdmPilihan_();
   if(!kelas || !mapel) throw new Error('Pilih kelas dan mapel dulu.');
-  const eksB = rdmBerkasUntuk_('sas', true)[0] || null;
-  const tplB = rdmBerkasUntuk_('sas', false)[0] || eksB;
-  if(!tplB) throw new Error('Belum ada file template SAS untuk kelas dan mapel ini. Pilih file RDM di bagian atas.');
-  const sheet = tplB.data.sheets.find(s=> /^SAS/i.test(s.nama));
-  let eks = null;
-  if(eksB){
-    const s = eksB.data.sheets.find(x=> /^SAS/i.test(x.nama));
-    eks = new Map(s.siswa.map(x=>[x.id, x.nilai]));
-
-  }
-  if(!_rdmSasPilih_.size && !eks) throw new Error('Centang nilai atau pilih file ekspor SAS.');
-  const sumber = rdmPilihSumber_(rdmSumber_(), _rdmSasPilih_), bulat = rdmEl_('rdmBulat').checked;
-  const r = rdmHitung_(sheet, sumber, eks, kelas, bulat);
-  if(!r.terisi) throw new Error('Tidak ada nilai yang bisa diisi.');
-  _rdmRencana_.sas = {tplB, baris: r.baris};
-  const kolom = (eks ? ['Ekspor'] : []).concat(sumber.map(s=> s.grup + ' · ' + s.label), ['SAS']);
-  const rows = r.baris.map(x=> ({nama: x.nama, sel: x.sel.map(v=> ({t: rdmAngka_(v)})).concat([{t: `<strong>${x.hasil===null ? '–' : rdmAngka_(x.hasil)}</strong>`, c: x.lengkap ? 'ok' : (x.hasil===null ? 'bad' : '')}])}));
-  // Ekspor ada di urutan terakhir di x.sel; pindahkan ke depan agar cocok dengan judul kolom
-  if(eks) rows.forEach(rw=>{ const e = rw.sel.splice(rw.sel.length-2, 1)[0]; rw.sel.unshift(e); });
-  wadah.innerHTML = `<div class="ok">${r.terisi} dari ${r.baris.length} siswa terisi${tplB===eksB && !rdmBerkasUntuk_('sas', false).length ? '. Template kosong tidak ada, hasil menimpa salinan file ekspor.' : '.'} Cek tabel, lalu tekan "Siapkan file".</div>` + rdmCatatan_(r.takCocok, r.kurang) + rdmTabel_(kolom, rows);
+  const par = rdmParalel_();
+  const daftar = par.map(k=>{
+    const eksB = rdmBerkasUntuk_('sas', true, k)[0] || null;
+    return {kelas: k, eksB, tplB: rdmBerkasUntuk_('sas', false, k)[0] || eksB};
+  }).filter(x=> x.tplB);
+  if(!daftar.length) throw new Error('Belum ada file template SAS untuk kelas dan mapel ini. Pilih file RDM di bagian atas.');
+  const bulat = rdmEl_('rdmBulat').checked;
+  const rencana = daftar.map(x=>{
+    const sheet = x.tplB.data.sheets.find(y=> /^SAS/i.test(y.nama));
+    let eks = null;
+    if(x.eksB){
+      const s = x.eksB.data.sheets.find(y=> /^SAS/i.test(y.nama));
+      eks = new Map(s.siswa.map(z=>[z.id, z.nilai]));
+    }
+    if(!_rdmSasPilih_.size && !eks) throw new Error(`Kelas ${x.kelas.nama}: centang nilai atau pilih file ekspor SAS.`);
+    const sumber = rdmPilihSumber_(rdmSumber_(x.kelas), _rdmSasPilih_, x.kelas);
+    const r = rdmHitung_(sheet, sumber, eks, x.kelas, bulat);
+    if(!r.terisi) throw new Error(`Kelas ${x.kelas.nama}: tidak ada nilai yang bisa diisi.`);
+    return Object.assign({kelas: x.kelas, tplB: x.tplB, eksB: x.eksB, sumber, adaEks: !!eks}, r);
+  });
+  _rdmRencana_.sas = {kelas: rencana.map(r=> ({kelas: r.kelas, tplB: r.tplB, baris: r.baris}))};
+  const banyak = rencana.length > 1;
+  const bagian = rencana.map(r=>{
+    const kolom = (r.adaEks ? ['Ekspor'] : []).concat(r.sumber.map(s=> s.grup + ' · ' + s.label), ['SAS']);
+    const rows = r.baris.map(x=>{
+      const nilai = x.sel.length ? x.sel.slice() : Array(r.sumber.length + (r.adaEks ? 1 : 0)).fill(null);
+      const e = r.adaEks ? nilai.pop() : null;          // nilai ekspor ada di urutan terakhir; tampilkan di depan
+      const sel = (r.adaEks ? [e] : []).concat(nilai).map(v=> ({t: rdmAngka_(v)}));
+      sel.push({t: `<strong>${x.hasil===null ? '–' : rdmAngka_(x.hasil)}</strong>`, c: x.lengkap ? 'ok' : (x.hasil===null ? 'bad' : '')});
+      return {nama: x.nama, sel};
+    });
+    const tanpaTpl = r.tplB===r.eksB && !rdmBerkasUntuk_('sas', false, r.kelas).length;
+    return (banyak ? `<h4 class="rdm-kelas-j">${escapeHtml(r.kelas.nama)}: ${r.terisi} dari ${r.baris.length} siswa terisi</h4>` : '') +
+      (tanpaTpl ? `<div class="rdm-catatan warn">Template kosong ${escapeHtml(r.kelas.nama)} tidak ada, hasil menimpa salinan file ekspor.</div>` : '') +
+      rdmCatatan_(r.takCocok, r.kurang) + rdmTabel_(kolom, rows);
+  });
+  const total = rencana.reduce((a,r)=> a + r.terisi, 0), jml = rencana.reduce((a,r)=> a + r.baris.length, 0);
+  wadah.innerHTML = `<div class="ok">${banyak ? `${rencana.length} file (satu per kelas), ` : ''}${total} dari ${jml} siswa terisi. Cek tabel, lalu tekan "Siapkan file".</div>` +
+    (banyak || par.length>1 ? rdmCatatanKelas_(rencana.map(r=>r.kelas), par) : '') + bagian.join('');
   rdmEl_('rdmSasBuat').disabled = false;
 }
 async function rdmUnduhSas_(wadah){
   const rc = _rdmRencana_.sas;
   if(!rc) throw new Error('Tekan "Lihat hasil" dulu.');
-  const tpl = await rdmBaca_(rc.tplB.file), sheet = tpl.sheets.find(s=> /^SAS/i.test(s.nama));
-  let xml = sheet.xml;
-  rc.baris.forEach(x=>{ if(x.hasil!==null) xml = rdmSet_(xml, 'F'+x.b, x.hasil); });
-  tpl.zip.file(sheet.path, xml, {createFolders:false});
-  rdmUnduhan_(wadah, [{nama: rc.tplB.nama, blob: await rdmPenulis_(tpl).blob()}]);
+  const files = [];
+  for(const k of rc.kelas){
+    const tpl = await rdmBaca_(k.tplB.file), sheet = tpl.sheets.find(s=> /^SAS/i.test(s.nama));
+    let xml = sheet.xml;
+    k.baris.forEach(x=>{ if(x.hasil!==null) xml = rdmSet_(xml, 'F'+x.b, x.hasil); });
+    tpl.zip.file(sheet.path, xml, {createFolders:false});
+    files.push({nama: rdmNamaUnik_(files, k.tplB.nama, k.kelas), blob: await rdmPenulis_(tpl).blob()});
+  }
+  rdmUnduhan_(wadah, files);
 }
 
 /* ----- Sumatif ----- */
+// Semua kelas paralel yang template Sumatif kosongnya dipilih diproses bersama; hasilnya satu file per kelas.
+// Pilihan nilai dan materi TP berlaku sama untuk semua kelas; nilai dihitung dari data siswa tiap kelas.
 async function rdmPratinjauSum_(wadah){
   const {kelas, mapel} = rdmPilihan_();
   if(!kelas || !mapel) throw new Error('Pilih kelas dan mapel dulu.');
-  const tplB = rdmBerkasUntuk_('sum', false)[0];
-  if(!tplB) throw new Error('Belum ada file template Sumatif kosong untuk kelas dan mapel ini. Pilih file RDM di bagian atas.');
+  const par = rdmParalel_();
+  const daftar = par.map(k=> ({kelas: k, tplB: rdmBerkasUntuk_('sum', false, k)[0]})).filter(x=> x.tplB);
+  if(!daftar.length) throw new Error('Belum ada file template Sumatif kosong untuk kelas dan mapel ini. Pilih file RDM di bagian atas.');
   if(!_rdmTP_.length || _rdmTP_.some(t=>!t.pilih.size)) throw new Error('Setiap TP baru harus punya minimal satu nilai yang dicentang.');
-  const semua = rdmSumber_(), bulat = rdmEl_('rdmBulat').checked, mulai = rdmTPTerakhir_() + 1;
-  const tp = _rdmTP_.map((t,i)=>{
-
-    const n = mulai + i, s = tplB.data.sheets.find(x=> new RegExp('^SUM\\s*' + n + '$','i').test(x.nama));
-    if(!s) throw new Error(`Template tidak punya sheet SUM ${n}.`);
-    return Object.assign({no: n, nama: s.nama}, rdmHitung_(s, rdmPilihSumber_(semua, t.pilih), null, kelas, bulat));
+  const awal = daftar.map(x=> rdmTPTerakhir_(x.kelas));
+  if(new Set(awal).size > 1) throw new Error('TP terakhir di ekspor berbeda antar kelas (' + daftar.map((x,i)=> `${x.kelas.nama}: TP ${awal[i]}`).join(', ') + '). Pilih file ekspor yang sama panjangnya agar nomor TP baru sama.');
+  const bulat = rdmEl_('rdmBulat').checked, mulai = awal[0] + 1;
+  const rencana = daftar.map(x=>{
+    const semua = rdmSumber_(x.kelas);
+    const tp = _rdmTP_.map((t,i)=>{
+      const n = mulai + i, s = x.tplB.data.sheets.find(y=> new RegExp('^SUM\\s*' + n + '$','i').test(y.nama));
+      if(!s) throw new Error(`Template ${x.kelas.nama} tidak punya sheet SUM ${n}.`);
+      return Object.assign({no: n, nama: s.nama}, rdmHitung_(s, rdmPilihSumber_(semua, t.pilih, x.kelas), null, x.kelas, bulat));
+    });
+    if(!tp.some(y=>y.terisi)) throw new Error(`Kelas ${x.kelas.nama}: tidak ada nilai yang bisa diisi.`);
+    return {kelas: x.kelas, tplB: x.tplB, tp};
   });
-  if(!tp.some(x=>x.terisi)) throw new Error('Tidak ada nilai yang bisa diisi.');
-  _rdmRencana_.sum = {tplB, tp};
-  const rows = tp[0].baris.map((x,i)=> ({nama: x.nama, sel: tp.map(t=>{
-    const y = t.baris[i];
-    return {t: y.hasil===null ? '–' : rdmAngka_(y.hasil) + (y.lengkap ? '' : '*'), c: y.hasil===null ? 'bad' : (y.lengkap ? '' : 'warn')};
-  })}));
-  const jangkauan = tp.length>1 ? `TP ${mulai}–${mulai+tp.length-1}` : `TP ${mulai}`;
-  wadah.innerHTML = `<div class="ok">${jangkauan} (sheet SUM ${mulai}${tp.length>1 ? '–'+(mulai+tp.length-1) : ''}). Cek tabel, lalu tekan "Siapkan file".</div>` +
-    rdmCatatan_(tp.flatMap(t=>t.takCocok), tp.flatMap(t=>t.kurang)) + rdmTabel_(tp.map(t=>'TP '+t.no), rows) +
-    (tp.some(t=>t.kurang.length) ? '<small class="hint">* = salah satu nilai sumber kosong, rata-rata hanya dari nilai yang ada.</small>' : '');
+  _rdmRencana_.sum = {kelas: rencana};
+  const banyak = rencana.length > 1;
+  const jangkauan = _rdmTP_.length>1 ? `TP ${mulai}–${mulai+_rdmTP_.length-1}` : `TP ${mulai}`;
+  const bagian = rencana.map(r=>{
+    const rows = r.tp[0].baris.map((x,i)=> ({nama: x.nama, sel: r.tp.map(t=>{
+      const y = t.baris[i];
+      return {t: y.hasil===null ? '–' : rdmAngka_(y.hasil) + (y.lengkap ? '' : '*'), c: y.hasil===null ? 'bad' : (y.lengkap ? '' : 'warn')};
+    })}));
+    return (banyak ? `<h4 class="rdm-kelas-j">${escapeHtml(r.kelas.nama)}</h4>` : '') +
+      rdmCatatan_(r.tp.flatMap(t=>t.takCocok), r.tp.flatMap(t=>t.kurang)) + rdmTabel_(r.tp.map(t=>'TP '+t.no), rows);
+  });
+  wadah.innerHTML = `<div class="ok">${banyak ? `${rencana.length} file (satu per kelas), ` : ''}${jangkauan} (sheet SUM ${mulai}${_rdmTP_.length>1 ? '–'+(mulai+_rdmTP_.length-1) : ''}). Cek tabel, lalu tekan "Siapkan file".</div>` +
+    (par.length>1 ? rdmCatatanKelas_(rencana.map(r=>r.kelas), par) : '') + bagian.join('') +
+    (rencana.some(r=> r.tp.some(t=>t.kurang.length)) ? '<small class="hint">* = salah satu nilai sumber kosong, rata-rata hanya dari nilai yang ada.</small>' : '');
   rdmEl_('rdmSumBuat').disabled = false;
 }
 async function rdmUnduhSum_(wadah){
   const rc = _rdmRencana_.sum;
   if(!rc) throw new Error('Tekan "Lihat hasil" dulu.');
-  const tpl = await rdmBaca_(rc.tplB.file), w = rdmPenulis_(tpl);
-  const kktp = rdmEl_('rdmKKTP').value.trim(), eks = rdmEksSum_();
-  const sheetSum = n=> tpl.sheets.find(x=> new RegExp('^SUM\\s*' + n + '$','i').test(x.nama));
-  const kepala = (xml, n, materi)=>{
-    xml = rdmSet_(xml, 'B2', n);
-    if(materi) xml = rdmSet_(xml, 'B3', w.teks(materi), 's');
-    if(kktp && isFinite(Number(kktp))) xml = rdmSet_(xml, 'B5', Number(kktp));
-    return xml;
-  };
-  if(eks && rdmEl_('rdmSalinLama').checked){
-    eks.data.sheets.forEach(e=>{
-      const n = rdmNomorEks_(e);
-      if(rdmNoSum_(e.nama)===null || !n || !e.siswa.some(x=>x.nilai!==null)) return;
-
-      const s = sheetSum(n); if(!s) throw new Error(`Template tidak punya sheet SUM ${n}.`);
-      const nilai = new Map(e.siswa.map(x=>[x.id, x.nilai]));
-      let xml = kepala(s.xml, n, String(e.peta['B3']||'').trim());
-      s.siswa.forEach(x=>{ const v = nilai.get(x.id); if(v!==null && v!==undefined) xml = rdmSet_(xml, 'F'+x.baris, v); });
-      tpl.zip.file(s.path, xml, {createFolders:false});
+  const kktp = rdmEl_('rdmKKTP').value.trim(), files = [];
+  for(const k of rc.kelas){
+    const tpl = await rdmBaca_(k.tplB.file), w = rdmPenulis_(tpl), eks = rdmEksSum_(k.kelas);
+    const sheetSum = n=> tpl.sheets.find(x=> new RegExp('^SUM\\s*' + n + '$','i').test(x.nama));
+    const kepala = (xml, n, materi)=>{
+      xml = rdmSet_(xml, 'B2', n);
+      if(materi) xml = rdmSet_(xml, 'B3', w.teks(materi), 's');
+      if(kktp && isFinite(Number(kktp))) xml = rdmSet_(xml, 'B5', Number(kktp));
+      return xml;
+    };
+    if(eks && rdmEl_('rdmSalinLama').checked){
+      eks.data.sheets.forEach(e=>{
+        const n = rdmNomorEks_(e);
+        if(rdmNoSum_(e.nama)===null || !n || !e.siswa.some(x=>x.nilai!==null)) return;
+        const s = sheetSum(n); if(!s) throw new Error(`Template ${k.kelas.nama} tidak punya sheet SUM ${n}.`);
+        const nilai = new Map(e.siswa.map(x=>[x.id, x.nilai]));
+        let xml = kepala(s.xml, n, String(e.peta['B3']||'').trim());
+        s.siswa.forEach(x=>{ const v = nilai.get(x.id); if(v!==null && v!==undefined) xml = rdmSet_(xml, 'F'+x.baris, v); });
+        tpl.zip.file(s.path, xml, {createFolders:false});
+      });
+    }
+    k.tp.forEach((t,i)=>{
+      if(!t.terisi) return;
+      const s = sheetSum(t.no);
+      let xml = s.xml;
+      t.baris.forEach(x=>{ if(x.hasil!==null) xml = rdmSet_(xml, 'F'+x.b, x.hasil); });
+      tpl.zip.file(s.path, kepala(xml, t.no, (_rdmTP_[i] ? _rdmTP_[i].materi : '').trim()), {createFolders:false});
     });
+    files.push({nama: rdmNamaUnik_(files, k.tplB.nama, k.kelas), blob: await w.blob()});
   }
-  rc.tp.forEach((t,i)=>{
-    if(!t.terisi) return;
-    const s = sheetSum(t.no);
-    let xml = s.xml;
-    t.baris.forEach(x=>{ if(x.hasil!==null) xml = rdmSet_(xml, 'F'+x.b, x.hasil); });
-    tpl.zip.file(s.path, kepala(xml, t.no, (_rdmTP_[i] ? _rdmTP_[i].materi : '').trim()), {createFolders:false});
-  });
-  rdmUnduhan_(wadah, [{nama: rc.tplB.nama, blob: await w.blob()}]);
+  rdmUnduhan_(wadah, files);
 }
 
 /* ---------- Materi TP dari AI: prompt dan tempel hasil ---------- */
@@ -435,16 +492,19 @@ function rdmSyarat_(el, daftar){
   el.innerHTML = daftar.map(d=> `<span class="pill ${d.ada ? 'hijau' : (d.wajib ? 'merah' : 'abu')}">${escapeHtml(d.teks)}: ${d.ada ? 'ada' : (d.wajib ? 'belum ada' : 'tidak ada')}</span>`).join('');
 }
 function rdmGambarSyarat_(){
-  const eks = rdmEksSum_();
-  rdmSyarat_(rdmEl_('rdmSyaratSum'), [
-    {teks:'Template Sumatif kosong', ada: rdmBerkasUntuk_('sum', false).length>0, wajib:true},
-    {teks:'Ekspor Sumatif (penentu nomor TP)', ada: !!eks, wajib:false}]);
-  rdmSyarat_(rdmEl_('rdmSyaratSas'), [
-    {teks:'Template SAS', ada: rdmBerkasUntuk_('sas', false).length>0 || rdmBerkasUntuk_('sas', true).length>0, wajib:true},
-
-    {teks:'Ekspor SAS', ada: rdmBerkasUntuk_('sas', true).length>0, wajib:false}]);
-  const mulai = rdmTPTerakhir_() + 1;
-  rdmEl_('rdmInfoTP').textContent = eks ? `Ekspor berisi sampai TP ${mulai-1}. TP baru mulai dari TP ${mulai}.` : 'Tanpa file ekspor, TP mulai dari 1.';
+  const par = rdmParalel_(), pilih = rdmPilihan_().kelas, banyak = par.length > 1;
+  const n = k=> banyak ? k.nama + ' · ' : '';
+  const wajib = k=> !!pilih && k.id===pilih.id;
+  rdmSyarat_(rdmEl_('rdmSyaratSum'), par.flatMap(k=> [
+    {teks: n(k)+'Template Sumatif kosong', ada: rdmBerkasUntuk_('sum', false, k).length>0, wajib: wajib(k)},
+    {teks: n(k)+'Ekspor Sumatif', ada: !!rdmEksSum_(k), wajib: false}]));
+  rdmSyarat_(rdmEl_('rdmSyaratSas'), par.flatMap(k=> [
+    {teks: n(k)+'Template SAS', ada: rdmBerkasUntuk_('sas', false, k).length>0 || rdmBerkasUntuk_('sas', true, k).length>0, wajib: wajib(k)},
+    {teks: n(k)+'Ekspor SAS', ada: rdmBerkasUntuk_('sas', true, k).length>0, wajib: false}]));
+  const mulai = rdmTPTerakhir_() + 1, beda = new Set(par.filter(k=> rdmBerkasUntuk_('sum', false, k).length).map(k=> rdmTPTerakhir_(k))).size > 1;
+  rdmEl_('rdmInfoTP').textContent = (rdmTPTerakhir_() ? `Ekspor berisi sampai TP ${mulai-1}. TP baru mulai dari TP ${mulai}.` : 'Tanpa file ekspor, TP mulai dari 1.') +
+    (banyak ? ' Semua kelas paralel (' + par.map(k=>k.nama).join(', ') + ') diproses bersama, hasilnya satu file per kelas.' : '') +
+    (beda ? ' Peringatan: TP terakhir di ekspor tiap kelas berbeda.' : '');
 }
 function rdmGambarTP_(){
   const sumber = rdmSumber_(), mulai = rdmTPTerakhir_() + 1;
@@ -514,6 +574,7 @@ function rdmRender_(){
 #page-rdm .rdm-x:hover{background:var(--merah-muda);color:var(--merah);}
 #page-rdm .rdm-x:focus-visible{outline:2px solid var(--hijau);outline-offset:2px;}
 #page-rdm .rdm-galat,#page-rdm .rdm-catatan{font-size:13px;margin:6px 0;}
+#page-rdm .rdm-kelas-j{margin:16px 0 2px;font-size:14px;}
 #page-rdm .rdm-catatan.warn,#page-rdm td.warn{color:var(--warn-text);}
 #page-rdm .rdm-syarat{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;}
 #page-rdm .rdm-grup-j{font-weight:700;font-size:12.5px;color:var(--abu);margin:12px 0 2px;}
@@ -542,7 +603,7 @@ function rdmRender_(){
   sec.innerHTML = `
   <div class="card">
     <h2>Isi Template RDM</h2>
-    <div class="sub">Pilih semua file RDM sekaligus: template kosong dan hasil ekspor. Aplikasi mengenali jenis, kelas, dan mapelnya sendiri. Template asli diisi langsung (tidak dibuat ulang), hanya kolom Nilai dan isian yang diperlukan yang berubah.</div>
+    <div class="sub">Pilih semua file RDM sekaligus: template kosong dan hasil ekspor. Aplikasi mengenali jenis, kelas, dan mapelnya sendiri. Template asli diisi langsung (tidak dibuat ulang), hanya kolom Nilai dan isian yang diperlukan yang berubah. Untuk kelas paralel (mis. 4A dan 4B), pilih template dan ekspor kedua kelas sekaligus: keduanya diisi bersamaan, lalu diunduh satu file per kelas.</div>
     ${file('rdmFiles','File RDM (.xlsx)')}
     <div id="rdmDaftar"></div>
   </div>
