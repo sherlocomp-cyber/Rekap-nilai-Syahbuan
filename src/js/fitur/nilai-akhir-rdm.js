@@ -176,20 +176,22 @@ async function naUnduh_(){
   // SAS: hanya kelas yang ada perubahannya; semua nilai SAS ditulis agar tidak ada yang kosong.
   // Template SAS dipakai bila ada; bila tidak, salinan file ekspor SAS yang diisi ulang.
   // Nama file TIDAK diubah: RDM tidak mengenali file dengan nama lain.
+  // Bagian atas (sel B2, gabungan B2:C2) diisi nama sheet, mis. "SAS 1", seperti pilihan dropdown di template.
   const ubah = data.nama.filter(n=> [...data.kelas[n].siswa.values()].some(s=> s.lengkap && s.sasBaru!==s.sas));
   for(const n of ubah){
     const b = naBerkas_('sas', false).find(x=> x.data.kelas===n) || naBerkas_('sas', true).find(x=> x.data.kelas===n);
     if(!b) throw new Error(`File SAS untuk kelas ${naNamaKelas_(n)} belum dipilih (mapel harus sama).`);
-    const d = await rdmBaca_(b.file), sh = d.sheets.find(s=> /^SAS/i.test(s.nama));
+    const d = await rdmBaca_(b.file), w = rdmPenulis_(d), sh = d.sheets.find(s=> /^SAS/i.test(s.nama));
     if(!sh) throw new Error(`File SAS kelas ${naNamaKelas_(n)} tidak punya sheet SAS.`);
     let xml = sh.xml;
+    xml = rdmSet_(xml, 'B2', w.teks(String(sh.nama).trim() || 'SAS 1'), 's');
     sh.siswa.forEach(x=>{
       const s = data.kelas[n].siswa.get(x.id);
       const v = s && (s.lengkap ? s.sasBaru : s.nilai.sas);
       if(v!==undefined) xml = rdmSet_(xml, 'F'+x.baris, v);
     });
     d.zip.file(sh.path, xml, {createFolders:false});
-    siap.push({nama: b.nama, blob: await rdmPenulis_(d).blob()});
+    siap.push({nama: b.nama, blob: await w.blob()});
   }
   if(!siap.length) throw new Error('Tidak ada file yang perlu dibuat: semua siswa sudah mencapai batas minimal.');
   rdmUnduhan_(rdmEl_('naUnduh'), siap);
