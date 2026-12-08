@@ -369,14 +369,18 @@ async function rdmPratinjauSum_(wadah){
 async function rdmUnduhSum_(wadah){
   const rc = _rdmRencana_.sum;
   if(!rc) throw new Error('Tekan "Lihat hasil" dulu.');
-  const kktp = rdmEl_('rdmKKTP').value.trim(), files = [];
+  const kktp = rdmEl_('rdmKKTP').value.trim(), mode = rdmKKTPMode_(), files = [];
+  const kktpAngka = (kktp && isFinite(Number(kktp))) ? Number(kktp) : null;
+  const angkaSel = t=>{ t = String(t==null ? '' : t).trim().replace(',','.'); return (t!=='' && isFinite(Number(t))) ? Number(t) : null; };
   for(const k of rc.kelas){
     const tpl = await rdmBaca_(k.tplB.file), w = rdmPenulis_(tpl), eks = rdmEksSum_(k.kelas);
     const sheetSum = n=> tpl.sheets.find(x=> new RegExp('^SUM\\s*' + n + '$','i').test(x.nama));
-    const kepala = (xml, n, materi)=>{
+    // lama = KKTP asli di ekspor (hanya untuk TP lama yang disalin); undefined = TP baru
+    const kepala = (xml, n, materi, lama)=>{
       xml = rdmSet_(xml, 'B2', n);
       if(materi) xml = rdmSet_(xml, 'B3', w.teks(materi), 's');
-      if(kktp && isFinite(Number(kktp))) xml = rdmSet_(xml, 'B5', Number(kktp));
+      const v = mode==='kosong' ? null : ((mode==='baru' && lama!==undefined) ? lama : kktpAngka);
+      if(v!==null) xml = rdmSet_(xml, 'B5', v);
       return xml;
     };
     if(eks && rdmEl_('rdmSalinLama').checked){
@@ -385,7 +389,7 @@ async function rdmUnduhSum_(wadah){
         if(rdmNoSum_(e.nama)===null || !n || !e.siswa.some(x=>x.nilai!==null)) return;
         const s = sheetSum(n); if(!s) throw new Error(`Template ${k.kelas.nama} tidak punya sheet SUM ${n}.`);
         const nilai = new Map(e.siswa.map(x=>[x.id, x.nilai]));
-        let xml = kepala(s.xml, n, String(e.peta['B3']||'').trim());
+        let xml = kepala(s.xml, n, String(e.peta['B3']||'').trim(), angkaSel(e.peta['B5']));
         s.siswa.forEach(x=>{ const v = nilai.get(x.id); if(v!==null && v!==undefined) xml = rdmSet_(xml, 'F'+x.baris, v); });
         tpl.zip.file(s.path, xml, {createFolders:false});
       });
@@ -400,6 +404,18 @@ async function rdmUnduhSum_(wadah){
     files.push({nama: rdmNamaUnik_(files, k.tplB.nama, k.kelas), blob: await w.blob()});
   }
   rdmUnduhan_(wadah, files);
+}
+
+/* ---------- Pengisian KKTP di template hasil ---------- */
+const RDM_KKTP_MODE_ = ['semua', 'baru', 'kosong'];
+function rdmKKTPMode_(){ const v = rdmEl_('rdmKKTPMode').value; return RDM_KKTP_MODE_.includes(v) ? v : 'semua'; }
+function rdmKKTPSegarkan_(){
+  const m = rdmKKTPMode_(), a = rdmEl_('rdmKKTP').value.trim() || '(kosong)';
+  rdmEl_('rdmKKTP').disabled = (m==='kosong');
+  rdmEl_('rdmKKTPInfo').textContent =
+    m==='semua' ? `Semua sheet SUM yang diisi, termasuk TP lama yang disalin dari ekspor, mendapat KKTP ${a}.` :
+    m==='baru'  ? `TP baru mendapat KKTP ${a}. TP lama yang disalin memakai KKTP aslinya di ekspor.` :
+                  'Sel KKTP tidak diubah; isi manual di Excel bila perlu.';
 }
 
 /* ---------- Materi TP dari AI: prompt dan tempel hasil ---------- */
@@ -624,7 +640,15 @@ function rdmRender_(){
 
     <div class="sub" id="rdmInfoTP"></div>
     <div class="rdm-syarat" id="rdmSyaratSum"></div>
-    <div class="row"><div class="field" style="max-width:160px;"><label for="rdmKKTP">KKTP</label><input type="number" id="rdmKKTP" value="70" min="0" max="100"></div></div>
+    <div class="row">
+      <div class="field" style="max-width:160px;"><label for="rdmKKTP">Angka KKTP</label><input type="number" id="rdmKKTP" value="70" min="0" max="100"></div>
+      <div class="field"><label for="rdmKKTPMode">Pengisian KKTP di template hasil</label><select id="rdmKKTPMode">
+        <option value="semua">Isi semua TP dengan angka KKTP</option>
+        <option value="baru">TP lama ikut ekspor, TP baru pakai angka KKTP</option>
+        <option value="kosong">Jangan isi KKTP (biarkan kosong)</option>
+      </select></div>
+    </div>
+    <small class="hint" id="rdmKKTPInfo" style="display:block;margin-bottom:8px;"></small>
     <div class="rk-cek"><label><input type="checkbox" id="rdmSalinLama"> Salin juga TP lama dari ekspor ke template</label></div>
     <details class="settings-block" id="rdmAiBox">
       <summary>Isi materi TP dengan AI</summary>
@@ -693,6 +717,11 @@ function rdmRender_(){
   rdmEl_('rdmKelas').addEventListener('change', ubahPilihan);
   rdmEl_('rdmMapel').addEventListener('change', ubahPilihan);
   rdmEl_('rdmBulat').addEventListener('change', ()=>{ rdmBasi_('sum'); rdmBasi_('sas'); });
+  const modeSimpan = lsGet_('rdmKKTPMode');
+  if(RDM_KKTP_MODE_.includes(modeSimpan)) rdmEl_('rdmKKTPMode').value = modeSimpan;
+  rdmEl_('rdmKKTPMode').addEventListener('change', ()=>{ lsSet_('rdmKKTPMode', rdmKKTPMode_()); rdmKKTPSegarkan_(); rdmEl_('rdmUnduhSum').innerHTML = ''; });
+  rdmEl_('rdmKKTP').addEventListener('input', ()=>{ rdmKKTPSegarkan_(); rdmEl_('rdmUnduhSum').innerHTML = ''; });
+  rdmKKTPSegarkan_();
   rdmEl_('rdmTab').addEventListener('click', e=>{ const b = e.target.closest('button[data-tab]'); if(b) rdmTab_(b.dataset.tab); });
   rdmEl_('rdmFiles').addEventListener('change', async e=>{
     const f = [...e.target.files]; e.target.value = '';   // boleh memilih file yang sama lagi nanti
