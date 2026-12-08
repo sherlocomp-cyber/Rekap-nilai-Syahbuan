@@ -4,6 +4,7 @@
    Tidak punya input file sendiri: memakai file RDM yang sudah dipilih di bagian atas
    halaman (ekspor nilai Sumatif/SAS kedua kelas, plus template kosong bila perlu).
    Template tidak dibuat ulang: template asli yang ada diisi lewat XML (rdmSet_).
+   Nama file hasil SAMA dengan file asal (jangan diubah: RDM tidak mengenali nama lain).
    TP tambahan: nilai akhir terendah dari 2 kelas naik ke batas bawah, siswa
    lain naik secara linear (urutan tetap, tidak ada yang turun, maks 100).
    SAS (opsional): hanya dinaikkan untuk siswa yang masih di bawah batas minimal.
@@ -174,6 +175,7 @@ async function naUnduh_(){
   }
   // SAS: hanya kelas yang ada perubahannya; semua nilai SAS ditulis agar tidak ada yang kosong.
   // Template SAS dipakai bila ada; bila tidak, salinan file ekspor SAS yang diisi ulang.
+  // Nama file TIDAK diubah: RDM tidak mengenali file dengan nama lain.
   const ubah = data.nama.filter(n=> [...data.kelas[n].siswa.values()].some(s=> s.lengkap && s.sasBaru!==s.sas));
   for(const n of ubah){
     const b = naBerkas_('sas', false).find(x=> x.data.kelas===n) || naBerkas_('sas', true).find(x=> x.data.kelas===n);
@@ -187,8 +189,7 @@ async function naUnduh_(){
       if(v!==undefined) xml = rdmSet_(xml, 'F'+x.baris, v);
     });
     d.zip.file(sh.path, xml, {createFolders:false});
-    // Nama diberi akhiran _SAS-baru agar tidak tertukar dengan file ekspor/template asal yang namanya sama
-    siap.push({nama: b.nama.replace(/(\.xlsx)?$/i, '_SAS-baru.xlsx'), blob: await rdmPenulis_(d).blob()});
+    siap.push({nama: b.nama, blob: await rdmPenulis_(d).blob()});
   }
   if(!siap.length) throw new Error('Tidak ada file yang perlu dibuat: semua siswa sudah mencapai batas minimal.');
   rdmUnduhan_(rdmEl_('naUnduh'), siap);
