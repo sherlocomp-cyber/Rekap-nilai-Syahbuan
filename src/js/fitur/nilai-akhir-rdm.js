@@ -22,7 +22,7 @@
 var naPlan_ = null;
 
 // ---------- Ambil berkas RDM yang sudah dipilih di halaman ----------
-function naMapelNorm_(){ const m = rdmEl_('rdmMapel'); return m && m.value ? tplNorm_(m.value) : null; }
+function naMapelNorm_(){ const m = rdmEl_('rdmMapel'); return m && m.value ? rdmMapelKunci_(m.value) : null; }
 function naBerkas_(jenis, isi){
   const m = naMapelNorm_();
   return m ? _rdmBerkas_.filter(b=> b.jenis===jenis && b.isi===isi && b.data.mapel===m) : [];

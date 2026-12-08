@@ -41,7 +41,17 @@ async function rdmBaca_(file){
   // RDM menambahkan kata "Array" di belakang nama mapel pada file ekspor
   const e2 = String((sheets[0]&&sheets[0].peta['E2'])||'').replace(/Array\s*$/,'').trim();
   const bagi = e2.split('/');
-  return {zip, sheets, ss, e2, kelas: tplNormKelas_((bagi[0]||'').trim()), mapel: tplNorm_(bagi.slice(1).join('/'))};
+  return {zip, sheets, ss, e2, kelas: tplNormKelas_((bagi[0]||'').trim()), mapel: rdmMapelKunci_(bagi.slice(1).join('/'))};
+}
+// Kunci mapel yang memaklumi beda ejaan antara RDM dan aplikasi,
+// mis. "Al Qur`an Hadis" = "Qur'an Hadits", "Fiqih" = "Fikih", "Aqidah Akhlaq" = "Akidah Akhlak".
+function rdmMapelKunci_(s){
+  return tplNorm_(s)
+    .replace(/alquran/g, 'quran').replace(/quran/g, 'quran')
+    .replace(/hadi(ts|st|th)/g, 'hadis')
+    .replace(/fi(qi|ki|q)h|fikh/g, 'fikih')
+    .replace(/aqidah|aqidah|akidah/g, 'akidah').replace(/akhlaq/g, 'akhlak')
+    .replace(/^ski$/, 'sejarahkebudayaanislam');
 }
 function rdmNoSum_(nama){ const m = String(nama).match(/^(?:SUM\s*)?(\d+)$/i); return m ? +m[1] : null; }
 // Template kosong atau hasil ekspor? Sumatif atau SAS? null = bukan file yang dikenal
@@ -58,7 +68,7 @@ function rdmTPTerakhirDari_(d){
 
 /* ---------- Pilihan kelas & mapel, dan file yang cocok ---------- */
 function rdmKelasObj_(norm){ return DB.kelasList.find(k=> tplNormKelas_(k.nama)===norm || tplNormKelas_(k.id)===norm) || null; }
-function rdmMapelNama_(norm){ return DB.mapelList.find(m=> tplNorm_(m)===norm) || null; }
+function rdmMapelNama_(norm){ return DB.mapelList.find(m=> rdmMapelKunci_(m)===norm) || null; }
 function rdmPilihan_(){ return {kelas: getKelasObj(rdmEl_('rdmKelas').value), mapel: rdmEl_('rdmMapel').value}; }
 function rdmKelasCocok_(b, kelas){ return b.data.kelas===tplNormKelas_(kelas.nama) || b.data.kelas===tplNormKelas_(kelas.id); }
 // Kelas paralel = semua kelas satu tingkat (kelompok) dengan kelas yang dipilih, mis. 4A dan 4B
@@ -69,7 +79,7 @@ function rdmParalel_(){
 function rdmBerkasUntuk_(jenis, isi, kls){
   const p = rdmPilihan_(), kelas = kls || p.kelas, mapel = p.mapel;
   if(!kelas || !mapel) return [];
-  return _rdmBerkas_.filter(b=> b.jenis===jenis && b.isi===isi && rdmKelasCocok_(b, kelas) && b.data.mapel===tplNorm_(mapel));
+  return _rdmBerkas_.filter(b=> b.jenis===jenis && b.isi===isi && rdmKelasCocok_(b, kelas) && b.data.mapel===rdmMapelKunci_(mapel));
 }
 function rdmEksSum_(kls){
   const a = rdmBerkasUntuk_('sum', true, kls);
