@@ -217,7 +217,7 @@ function naSegarkan_(){
 }
 
 function naPasang_(){
-  const angka = (id, label, v)=> `<div class="field"><label>${label}</label><input type="number" id="${id}" data-label="${label}" value="${v}"></div>`;
+  const angka = (id, label, v)=> `<div class="field"><label for="${id}">${label}</label><input type="number" id="${id}" data-label="${label}" value="${v}"></div>`;
   rdmEl_('rdmPanelNA').innerHTML = `<h3>Nilai Akhir (Sumatif 2 : SAS 1)</h3>
     <div class="sub">Memakai file RDM yang sudah dipilih di atas: ekspor nilai Sumatif dan SAS kedua kelas. Template kosong hanya perlu untuk TP baru. Template asli diisi, tidak dibuat ulang.</div>
     <div class="rdm-syarat" id="naSyarat"></div>
@@ -226,9 +226,10 @@ function naPasang_(){
     <label style="display:block;padding:6px 0;"><input type="checkbox" id="naPakaiTP" checked> TP tambahan otomatis</label>
     <label style="display:block;padding:6px 0;"><input type="checkbox" id="naPakaiSAS"> Ubah SAS bila TP belum cukup</label>
     <div id="naBagTP"><div class="row">${angka('naAtas','Batas atas',98)}${angka('naMaks','Maksimal TP baru',5)}</div>
-      <div class="field"><label>Materi TP tambahan (kosong = ikut daftar materi)</label><textarea id="naMateri" rows="2" maxlength="300"></textarea></div></div>
+      <div class="field"><label for="naMateri">Materi TP tambahan (kosong = ikut daftar materi)</label><textarea id="naMateri" rows="2" maxlength="300"></textarea></div></div>
     <div class="rdm-tombol"><button type="button" class="btn secondary" id="naHitung">Lihat nilai</button>
     <button type="button" class="btn" id="naBuat" disabled>Unduh file hasil</button></div>
+    <small class="rdm-petunjuk">Tekan "Lihat nilai" dulu. "Unduh file hasil" aktif setelah hasilnya tampil.</small>
     <div data-rdm-hasil id="naHasil"></div>
     <div data-rdm-hasil id="naUnduh"></div>`;
   // Isian diingat di perangkat

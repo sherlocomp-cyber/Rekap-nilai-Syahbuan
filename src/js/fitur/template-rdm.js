@@ -13,6 +13,7 @@ let _rdmBerkas_ = [];                 // [{nama, file, data, jenis:'sas'|'sum', 
 let _rdmTP_ = [];                     // Sumatif: [{pilih:Set, materi:'', buka:boolean}]
 let _rdmSasPilih_ = new Set();        // SAS: nilai yang dicentang
 let _rdmRencana_ = {sum: null, sas: null};   // hasil pratinjau yang siap diunduh
+let _rdmKunci_ = '';                  // kelas|mapel yang sedang dikerjakan; isian TP hanya dikosongkan bila ini berganti
 
 function rdmEl_(id){ return document.getElementById(id); }
 
@@ -86,7 +87,7 @@ async function rdmTambahBerkas_(files){
       galat.push(`${f.name}: gagal dibaca (bukan .xlsx RDM yang valid?).`);
     }
   }
-  rdmSelaraskan_(); rdmGambarDaftar_(galat); rdmReset_();
+  rdmSelaraskan_(); rdmGambarDaftar_(galat); rdmSelarasUlang_();
 }
 // Bila pilihan kelas/mapel sekarang belum punya file, pindah ke kelas & mapel dari file yang baru dipilih
 function rdmSelaraskan_(){
@@ -448,10 +449,12 @@ function rdmGambarSyarat_(){
 function rdmGambarTP_(){
   const sumber = rdmSumber_(), mulai = rdmTPTerakhir_() + 1;
   rdmGambarSyarat_();
-  rdmEl_('rdmTPList').innerHTML = _rdmTP_.map((t,i)=> `<details class="settings-block rdm-tp" data-i="${i}"${(!t.pilih.size || t.buka) ? ' open' : ''}>
-    <summary><span>TP ${mulai+i} · sheet SUM ${mulai+i}</span><span class="pill ${t.pilih.size ? 'hijau' : 'abu'} rdm-n">${t.pilih.size} nilai dipilih</span></summary>
+  // Hanya kartu pertama yang belum punya nilai dicentang yang terbuka; sisanya ringkas (nomor + materi + jumlah nilai)
+  const bukaPertama = _rdmTP_.findIndex(t=> !t.pilih.size);
+  rdmEl_('rdmTPList').innerHTML = _rdmTP_.map((t,i)=> `<details class="settings-block rdm-tp" data-i="${i}"${(i===bukaPertama || t.buka) ? ' open' : ''}>
+    <summary title="Sheet SUM ${mulai+i}"><span class="rdm-jdl"><strong>TP ${mulai+i}</strong><span class="rdm-snip">${escapeHtml(t.materi.trim() || 'Materi belum diisi')}</span></span><span class="pill ${t.pilih.size ? 'hijau' : 'abu'} rdm-n">${t.pilih.size} nilai dipilih</span></summary>
     ${rdmCentang_(sumber, t.pilih, 'class="rdm-c"')}
-    <div class="field" style="margin-top:10px;"><label>Materi TP</label><textarea class="rdm-materi" rows="2" maxlength="300">${escapeHtml(t.materi)}</textarea></div>
+    <div class="field" style="margin-top:10px;"><label for="rdmMateri${i}">Materi TP ${mulai+i}</label><textarea class="rdm-materi" id="rdmMateri${i}" rows="2" maxlength="300">${escapeHtml(t.materi)}</textarea></div>
     <div class="btn-row">${i>0 ? '<button type="button" class="btn secondary rdm-salin">Samakan dengan TP sebelumnya</button>' : ''}<button type="button" class="btn danger rdm-hapus">Hapus TP ini</button></div>
   </details>`).join('');
   rdmEl_('rdmTPList').querySelectorAll('details.rdm-tp').forEach(d=> d.addEventListener('toggle', ()=>{ const t = _rdmTP_[+d.dataset.i]; if(t) t.buka = d.open; }));
@@ -463,7 +466,17 @@ function rdmTambahTP_(){
   _rdmTP_.push({pilih: new Set(), materi: rdmMateriBawaan_(rdmTPTerakhir_() + _rdmTP_.length + 1), buka: false});
   rdmGambarTP_(); rdmBasi_('sum');
 }
+function rdmKunci_(){ const {kelas, mapel} = rdmPilihan_(); return (kelas ? kelas.id : '') + '|' + mapel; }
+// Dipanggil setelah file ditambah/dihapus. Kelas/mapel sama: isian TP (materi, nilai yang dicentang) dipertahankan,
+// hanya tampilan dan pratinjau yang disegarkan. Kelas/mapel berganti: mulai dari awal.
+function rdmSelarasUlang_(){
+  if(rdmKunci_() !== _rdmKunci_){ rdmReset_(); return; }
+  rdmGambarTP_(); rdmGambarSas_(); rdmBasi_('sum'); rdmBasi_('sas');
+  renderMateriTP_(true);
+  if(typeof naSegarkan_==='function') naSegarkan_();
+}
 function rdmReset_(){
+  _rdmKunci_ = rdmKunci_();
   _rdmTP_ = []; _rdmSasPilih_ = new Set();
   rdmGambarSas_(); rdmBasi_('sas'); rdmBasi_('sum');
   rdmTambahTP_();
@@ -505,7 +518,15 @@ function rdmRender_(){
 #page-rdm .rdm-syarat{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;}
 #page-rdm .rdm-grup-j{font-weight:700;font-size:12.5px;color:var(--abu);margin:12px 0 2px;}
 #page-rdm .rdm-tp{margin-bottom:8px;}
-#page-rdm .rdm-tp summary .rdm-n{margin-left:auto;margin-right:8px;}
+#page-rdm .rdm-tp summary .rdm-n{margin-left:auto;margin-right:8px;flex:0 0 auto;}
+#page-rdm .rdm-tp summary .rdm-jdl{display:flex;flex-direction:column;min-width:0;flex:1;}
+#page-rdm .rdm-tp summary .rdm-snip{font-size:12.5px;font-weight:400;color:var(--abu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* Sasaran sentuh minimal 44px */
+#page-rdm .segmented button,#page-rdm .btn,#page-rdm .rdm-x,#page-rdm select,#page-rdm input[type=number],#page-rdm .settings-block>summary{min-height:44px;}
+#page-rdm .rdm-x{min-width:44px;}
+#page-rdm .rk-cek label,#page-rdm label:has(>input[type=checkbox]){min-height:44px;display:flex;align-items:center;gap:8px;}
+#page-rdm input[type=checkbox]{width:20px;height:20px;flex:0 0 auto;}
+#page-rdm .rdm-petunjuk{display:block;margin-top:8px;color:var(--abu);font-size:12.5px;}
 
 #page-rdm .segmented{margin:12px 0 4px;}
 #page-rdm .table-wrap{margin-top:10px;}
@@ -515,7 +536,7 @@ function rdmRender_(){
   document.head.appendChild(gaya);
 
   /* ----- kerangka halaman ----- */
-  const file = (id, label)=> `<div class="field"><label>${label}</label><input type="file" id="${id}" accept=".xlsx" multiple></div>`;
+  const file = (id, label)=> `<div class="field"><label for="${id}">${label}</label><input type="file" id="${id}" accept=".xlsx" multiple></div>`;
   const sec = document.createElement('section');
   sec.className = 'page'; sec.id = 'page-rdm';
   sec.innerHTML = `
@@ -527,8 +548,8 @@ function rdmRender_(){
   </div>
   <div class="card">
     <div class="row">
-      <div class="field" id="rdmFKelas"><label>Kelas</label><select id="rdmKelas"></select></div>
-      <div class="field"><label>Mapel</label><select id="rdmMapel"></select></div>
+      <div class="field" id="rdmFKelas"><label for="rdmKelas">Kelas</label><select id="rdmKelas"></select></div>
+      <div class="field"><label for="rdmMapel">Mapel</label><select id="rdmMapel"></select></div>
     </div>
     <div class="rk-cek" id="rdmFBulat"><label><input type="checkbox" id="rdmBulat" checked> Bulatkan nilai</label></div>
     <div class="segmented" id="rdmTab" role="tablist" aria-label="Jenis isian">
@@ -542,15 +563,15 @@ function rdmRender_(){
 
     <div class="sub" id="rdmInfoTP"></div>
     <div class="rdm-syarat" id="rdmSyaratSum"></div>
-    <div class="row"><div class="field" style="max-width:160px;"><label>KKTP</label><input type="number" id="rdmKKTP" value="70" min="0" max="100"></div></div>
+    <div class="row"><div class="field" style="max-width:160px;"><label for="rdmKKTP">KKTP</label><input type="number" id="rdmKKTP" value="70" min="0" max="100"></div></div>
     <div class="rk-cek"><label><input type="checkbox" id="rdmSalinLama"> Salin juga TP lama dari ekspor ke template</label></div>
     <details class="settings-block" id="rdmAiBox">
       <summary>Isi materi TP dengan AI</summary>
       <div style="margin-top:10px;">
         <small class="hint" style="display:block;margin-bottom:8px;">1) Tentukan jumlah TP, salin prompt. 2) Tempel prompt ke AI bersama soal atau buku. 3) Tempel jawaban AI di bawah: TP baru terisi otomatis, nomornya melanjutkan ekspor.</small>
-        <div class="row"><div class="field" style="max-width:160px;"><label>Jumlah TP</label><input type="number" id="rdmAiJumlah" value="5" min="1" max="${TPL_MAKS_TP}"></div></div>
+        <div class="row"><div class="field" style="max-width:160px;"><label for="rdmAiJumlah">Jumlah TP</label><input type="number" id="rdmAiJumlah" value="5" min="1" max="${TPL_MAKS_TP}"></div></div>
         <div class="rdm-tombol"><button type="button" class="btn secondary" id="rdmAiSalin">Salin prompt</button></div>
-        <div class="field" style="margin-top:10px;"><label>Hasil AI (tempel di sini)</label><textarea id="rdmAiHasil" rows="6" placeholder="5. Materi singkat&#10;6. Materi singkat"></textarea></div>
+        <div class="field" style="margin-top:10px;"><label for="rdmAiHasil">Hasil AI (tempel di sini)</label><textarea id="rdmAiHasil" rows="6" placeholder="5. Materi singkat&#10;6. Materi singkat"></textarea></div>
         <div class="rdm-tombol"><button type="button" class="btn" id="rdmAiIsi">Isi TP dari hasil</button></div>
         <div id="rdmAiInfo" class="sub" style="margin-top:8px;"></div>
       </div>
@@ -561,6 +582,7 @@ function rdmRender_(){
       <button type="button" class="btn secondary" id="rdmSumLihat">Lihat hasil</button>
       <button type="button" class="btn" id="rdmSumBuat" disabled>Siapkan file</button>
     </div>
+    <small class="rdm-petunjuk">Tekan "Lihat hasil" untuk mengecek nilainya. "Siapkan file" aktif setelah itu.</small>
     <div data-rdm-hasil id="rdmHasilSum"></div>
     <div data-rdm-hasil id="rdmUnduhSum"></div>
   </div>
@@ -573,6 +595,7 @@ function rdmRender_(){
       <button type="button" class="btn secondary" id="rdmSasLihat">Lihat hasil</button>
       <button type="button" class="btn" id="rdmSasBuat" disabled>Siapkan file</button>
     </div>
+    <small class="rdm-petunjuk">Tekan "Lihat hasil" untuk mengecek nilainya. "Siapkan file" aktif setelah itu.</small>
     <div data-rdm-hasil id="rdmHasilSas"></div>
     <div data-rdm-hasil id="rdmUnduhSas"></div>
   </div>
@@ -618,7 +641,7 @@ function rdmRender_(){
     const x = e.target.closest('.rdm-x'); if(!x) return;
 
     _rdmBerkas_ = _rdmBerkas_.filter(b=> b.nama!==x.dataset.nama);
-    rdmGambarDaftar_(); rdmReset_();
+    rdmGambarDaftar_(); rdmSelarasUlang_();
   });
   rdmEl_('rdmSasList').addEventListener('change', e=>{
     if(!e.target.matches('.rdm-cs')) return;
@@ -642,12 +665,17 @@ function rdmRender_(){
     n.textContent = t.pilih.size + ' nilai dipilih'; n.className = 'pill ' + (t.pilih.size ? 'hijau' : 'abu') + ' rdm-n';
     rdmBasi_('sum');
   });
-  list.addEventListener('input', e=>{ if(e.target.matches('.rdm-materi')) _rdmTP_[idx(e.target)].materi = e.target.value; });
+  list.addEventListener('input', e=>{
+    if(!e.target.matches('.rdm-materi')) return;
+    _rdmTP_[idx(e.target)].materi = e.target.value;
+    e.target.closest('details').querySelector('.rdm-snip').textContent = e.target.value.trim() || 'Materi belum diisi';
+  });
   list.addEventListener('click', e=>{
     if(e.target.matches('.rdm-hapus')){ _rdmTP_.splice(idx(e.target),1); if(!_rdmTP_.length) _rdmTP_.push({pilih:new Set(), materi:rdmMateriBawaan_(rdmTPTerakhir_()+1), buka:false}); rdmGambarTP_(); rdmBasi_('sum'); }
     else if(e.target.matches('.rdm-salin')){ const i = idx(e.target); _rdmTP_[i].pilih = new Set(_rdmTP_[i-1].pilih); _rdmTP_[i].buka = true; rdmGambarTP_(); rdmBasi_('sum'); }
   });
   materiTPPasang_();
   rdmGambarDaftar_(); rdmGambarSas_(); rdmTambahTP_();
+  _rdmKunci_ = rdmKunci_();
   rdmTab_(lsGet_('rdmTab') || 'sum');
 })();
