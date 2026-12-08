@@ -11,6 +11,11 @@
    Bergantung pada template-rdm.js (dimuat lebih dulu atau sesudah, keduanya aman).
    ========================================================================= */
 
+// Hasil pratinjau yang siap diunduh (apa yang dilihat = apa yang diunduh).
+// Wajib `var`, bukan `let`: template-rdm.js bisa memanggil naSegarkan_ -> naBasi_ SEBELUM baris ini
+// dieksekusi (satu scope bersama), dan `let` akan melempar "Cannot access 'naPlan_' before initialization".
+var naPlan_ = null;
+
 // ---------- Ambil berkas RDM yang sudah dipilih di halaman ----------
 function naMapelNorm_(){ const m = rdmEl_('rdmMapel'); return m && m.value ? tplNorm_(m.value) : null; }
 function naBerkas_(jenis, isi){
@@ -127,9 +132,6 @@ function naAngka_(id, a, b){
   if(el.value==='' || !(v>=a && v<=b)) throw new Error(`Isian "${el.dataset.label}" harus ${a} sampai ${b}.`);
   return v;
 }
-
-// Hasil pratinjau yang siap diunduh (apa yang dilihat = apa yang diunduh)
-let naPlan_ = null;
 
 async function naPratinjau_(){
   naPlan_ = null; rdmEl_('naBuat').disabled = true; rdmEl_('naUnduh').innerHTML = '';
