@@ -464,19 +464,19 @@ function rdmKKTPSegarkan_(){
 // Contoh materi per mapel agar AI meniru panjang dan gaya yang pas untuk mapel itu.
 // Kunci dicocokkan dengan nama mapel (huruf kecil, tanpa tanda baca); urutan penting (yang spesifik dulu).
 const RDM_CONTOH_MATERI_ = [
-  [/arab/,                       {cakup:'kosakata, percakapan, atau kaidah', pas:'Kosakata nama-nama hewan beserta ciri dan tempat hidupnya dalam bahasa Arab', pendek:'Hewan'}],
-  [/inggris|english/,            {cakup:'kosakata, ungkapan, atau tata bahasa', pas:'Ungkapan meminta dan memberi izin dalam percakapan sehari-hari di sekolah', pendek:'Asking permission'}],
-  [/akidah|akhlak/,              {cakup:'konsep keimanan, sifat, atau akhlak', pas:'Makna iman kepada kitab-kitab Allah serta nama kitab dan rasul penerimanya', pendek:'Iman kepada kitab'}],
-  [/fik(i|ih)|fiqh/,             {cakup:'ketentuan, syarat, rukun, atau tata cara', pas:'Ketentuan dan tata cara salat jamak dan qasar bagi orang yang bepergian', pendek:'Salat jamak'}],
-  [/qur.?an|hadi(s|ts)/,         {cakup:'surah/hadis, bacaan, arti, atau kandungan', pas:'Bacaan, arti, dan kandungan Surah Al-\'Asr tentang pentingnya menghargai waktu', pendek:'Surah Al-\'Asr'}],
-  [/sejarah|ski|kebudayaan/,     {cakup:'tokoh, peristiwa, atau nilai keteladanan', pas:'Kisah dakwah Nabi Muhammad di Makkah dan keteladanan sikap sabar beliau', pendek:'Dakwah Nabi'}],
-  [/matematika|mtk/,             {cakup:'konsep, operasi, atau penerapan soal cerita', pas:'Penjumlahan dan pengurangan pecahan berpenyebut berbeda dalam soal cerita sehari-hari', pendek:'Pecahan'}],
-  [/ipa|ipas|sains|alam/,        {cakup:'konsep, proses, atau contoh di lingkungan', pas:'Bagian-bagian tumbuhan beserta fungsinya bagi kelangsungan hidup tumbuhan', pendek:'Tumbuhan'}],
-  [/ips|sosial/,                 {cakup:'konsep, contoh, atau peran di masyarakat', pas:'Jenis-jenis pekerjaan di lingkungan sekitar beserta manfaatnya bagi masyarakat', pendek:'Pekerjaan'}],
+  [/arab/,                       {cakup:'kosakata, percakapan, atau kaidah', pas:'Memahami kosakata nama-nama hewan beserta ciri dan tempat hidupnya dalam bahasa Arab', pendek:'Hewan'}],
+  [/inggris|english/,            {cakup:'kosakata, ungkapan, atau tata bahasa', pas:'Menggunakan ungkapan meminta dan memberi izin dalam percakapan sehari-hari di sekolah', pendek:'Asking permission'}],
+  [/akidah|akhlak/,              {cakup:'konsep keimanan, sifat, atau akhlak', pas:'Memahami makna iman kepada kitab-kitab Allah serta nama kitab dan rasul penerimanya', pendek:'Iman kepada kitab'}],
+  [/fik(i|ih)|fiqh/,             {cakup:'ketentuan, syarat, rukun, atau tata cara', pas:'Mempraktikkan tata cara salat jamak dan qasar bagi orang yang sedang bepergian', pendek:'Salat jamak'}],
+  [/qur.?an|hadi(s|ts)/,         {cakup:'surah/hadis, bacaan, arti, atau kandungan', pas:'Membaca dan memahami arti serta kandungan Surah Al-\'Asr tentang menghargai waktu', pendek:'Surah Al-\'Asr'}],
+  [/sejarah|ski|kebudayaan/,     {cakup:'tokoh, peristiwa, atau nilai keteladanan', pas:'Meneladani kesabaran Nabi Muhammad dalam kisah dakwah beliau di Makkah', pendek:'Dakwah Nabi'}],
+  [/matematika|mtk/,             {cakup:'konsep, operasi, atau penerapan soal cerita', pas:'Menyelesaikan soal cerita penjumlahan dan pengurangan pecahan berpenyebut berbeda', pendek:'Pecahan'}],
+  [/ipa|ipas|sains|alam/,        {cakup:'konsep, proses, atau contoh di lingkungan', pas:'Mengidentifikasi bagian-bagian tumbuhan beserta fungsinya bagi kelangsungan hidup tumbuhan', pendek:'Tumbuhan'}],
+  [/ips|sosial/,                 {cakup:'konsep, contoh, atau peran di masyarakat', pas:'Menjelaskan jenis-jenis pekerjaan di lingkungan sekitar beserta manfaatnya bagi masyarakat', pendek:'Pekerjaan'}],
   [/indonesia/,                  {cakup:'jenis teks, unsur kebahasaan, atau keterampilan', pas:'Menemukan ide pokok dan informasi penting dari teks bacaan sederhana', pendek:'Ide pokok'}],
-  [/pancasila|pkn|ppkn|kewarga/, {cakup:'nilai, sikap, atau penerapan dalam kehidupan', pas:'Penerapan nilai sila ketiga Pancasila dalam kehidupan di rumah dan sekolah', pendek:'Sila ketiga'}],
-  [/jawa|sunda|daerah/,          {cakup:'kosakata, unggah-ungguh, atau jenis teks', pas:'Kosakata anggota tubuh dan penggunaannya dalam kalimat sederhana bahasa daerah', pendek:'Anggota tubuh'}],
-  [/pjok|olahraga|jasmani/,      {cakup:'gerak dasar, teknik, atau pola hidup sehat', pas:'Variasi gerak dasar lokomotor melalui permainan lari dan lompat sederhana', pendek:'Lari'}],
+  [/pancasila|pkn|ppkn|kewarga/, {cakup:'nilai, sikap, atau penerapan dalam kehidupan', pas:'Menerapkan nilai sila ketiga Pancasila dalam kehidupan di rumah dan sekolah', pendek:'Sila ketiga'}],
+  [/jawa|sunda|daerah/,          {cakup:'kosakata, unggah-ungguh, atau jenis teks', pas:'Menggunakan kosakata anggota tubuh dalam kalimat sederhana bahasa daerah', pendek:'Anggota tubuh'}],
+  [/pjok|olahraga|jasmani/,      {cakup:'gerak dasar, teknik, atau pola hidup sehat', pas:'Mempraktikkan variasi gerak dasar lokomotor melalui permainan lari dan lompat', pendek:'Lari'}],
   [/seni|sbdp|budaya|prakarya/,  {cakup:'unsur karya, teknik, atau apresiasi', pas:'Membuat karya kolase dari bahan alam dengan memperhatikan komposisi warna', pendek:'Kolase'}],
   [/tik|informatika|komputer/,   {cakup:'konsep, perangkat, atau keterampilan digital', pas:'Mengenal bagian-bagian komputer beserta fungsinya untuk kegiatan belajar', pendek:'Komputer'}]
 ];
@@ -497,17 +497,20 @@ function rdmPromptMateri_(mapel, kelompok, mulai, jumlah){
     `Dari soal atau buku yang saya lampirkan, buat ${jumlah} materi TP untuk mapel ${mapel||'-'} kelas ${kelompok||'-'}, yaitu TP ${mulai} sampai TP ${akhir}.`,
     '',
     'Aturan:',
-    '- Tulis langsung materinya saja, berupa satu frasa padat 8-15 kata (maksimal satu baris, kira-kira 100 karakter).',
+    '- Setiap materi berupa satu frasa padat 8-15 kata (maksimal satu baris, kira-kira 100 karakter).',
+    '- AWALI setiap materi dengan satu kata kerja operasional, mis. Memahami, Menyebutkan, Mengidentifikasi, Menjelaskan, Membedakan, Membaca, Menulis, Menerjemahkan, Menghafal, Menerapkan, Mempraktikkan, Menyelesaikan.',
+    '- Pilih kata kerja yang SESUAI bentuk soal atau isi materi di lampiran: soal menyebutkan/hafalan -> Menyebutkan atau Menghafal; soal arti/terjemah -> Menerjemahkan atau Memahami; soal tata cara/praktik -> Mempraktikkan; soal hitungan/soal cerita -> Menyelesaikan; soal membedakan/mengelompokkan -> Membedakan atau Mengelompokkan; soal bacaan -> Membaca atau Memahami isi.',
+    '- Jangan memakai kata kerja yang sama untuk semua TP bila bentuk soalnya berbeda.',
     `- Sebutkan pokok bahasan DAN cakupannya yang khas sesuai mapel ${mapel||'ini'} (mis. ${cakup} apa), bukan hanya judul bab.`,
     ...contoh,
-    '- JANGAN memakai kalimat tujuan seperti "Siswa mampu...", "Peserta didik dapat...", atau sejenisnya.',
+    '- JANGAN memakai subjek seperti "Siswa mampu...", "Peserta didik dapat...", atau sejenisnya: langsung mulai dari kata kerjanya.',
     '- Isi materi hanya dari soal atau buku yang saya lampirkan, jangan menambah dari luar.',
     '- Urutkan sesuai urutan di lampiran.',
     `- Jumlahnya tepat ${jumlah} materi.`,
     '',
     'Format jawaban (satu materi per baris, bernomor, tanpa kalimat pembuka atau penutup, tanpa tabel, tanpa tebal/miring):',
-    `${mulai}. materi`,
-    `${mulai+1}. materi`,
+    `${mulai}. Kata kerja + materi`,
+    `${mulai+1}. Kata kerja + materi`,
     '...'
   ].join('\n');
 }
@@ -732,7 +735,7 @@ function rdmRender_(){
         <small class="hint" style="display:block;margin-bottom:8px;">1) Tentukan jumlah TP, salin prompt. 2) Tempel prompt ke AI bersama soal atau buku. 3) Tempel jawaban AI di bawah: TP baru terisi otomatis, nomornya melanjutkan ekspor.</small>
         <div class="row"><div class="field" style="max-width:160px;"><label for="rdmAiJumlah">Jumlah TP</label><input type="number" id="rdmAiJumlah" value="5" min="1" max="${TPL_MAKS_TP}"></div></div>
         <div class="rdm-tombol"><button type="button" class="btn secondary" id="rdmAiSalin">Salin prompt</button></div>
-        <div class="field" style="margin-top:10px;"><label for="rdmAiHasil">Hasil AI (tempel di sini)</label><textarea id="rdmAiHasil" rows="6" placeholder="5. Materi singkat&#10;6. Materi singkat"></textarea></div>
+        <div class="field" style="margin-top:10px;"><label for="rdmAiHasil">Hasil AI (tempel di sini)</label><textarea id="rdmAiHasil" rows="6" placeholder="5. Memahami ...&#10;6. Menyebutkan ..."></textarea></div>
         <div class="rdm-tombol"><button type="button" class="btn" id="rdmAiIsi">Isi TP dari hasil</button></div>
         <div id="rdmAiInfo" class="sub" style="margin-top:8px;"></div>
       </div>
