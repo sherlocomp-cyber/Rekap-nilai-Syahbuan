@@ -319,10 +319,13 @@ async function rdmUnduhSas_(wadah){
   const files = [];
   for(const k of rc.kelas){
     const tpl = await rdmBaca_(k.tplB.file), sheet = tpl.sheets.find(s=> /^SAS/i.test(s.nama));
+    const w = rdmPenulis_(tpl);
     let xml = sheet.xml;
+    // Bagian atas (sel B2, gabungan B2:C2) diisi nama sheet, mis. "SAS 1", seperti pilihan dropdown di template
+    xml = rdmSet_(xml, 'B2', w.teks(String(sheet.nama).trim() || 'SAS 1'), 's');
     k.baris.forEach(x=>{ if(x.hasil!==null) xml = rdmSet_(xml, 'F'+x.b, x.hasil); });
     tpl.zip.file(sheet.path, xml, {createFolders:false});
-    files.push({nama: rdmNamaUnik_(files, k.tplB.nama, k.kelas), blob: await rdmPenulis_(tpl).blob()});
+    files.push({nama: rdmNamaUnik_(files, k.tplB.nama, k.kelas), blob: await w.blob()});
   }
   rdmUnduhan_(wadah, files);
 }
@@ -371,6 +374,8 @@ async function rdmUnduhSum_(wadah){
   if(!rc) throw new Error('Tekan "Lihat hasil" dulu.');
   const kktp = rdmEl_('rdmKKTP').value.trim(), mode = rdmKKTPMode_(), files = [];
   const kktpAngka = (kktp && isFinite(Number(kktp))) ? Number(kktp) : null;
+  // KKTP kosong/bukan angka padahal mode mengisi KKTP: hentikan agar tidak menghasilkan file dengan KKTP kosong tanpa sadar
+  if(mode!=='kosong' && kktpAngka===null) throw new Error('Angka KKTP kosong atau bukan angka. Isi angka KKTP, atau pilih "Jangan isi KKTP".');
   const angkaSel = t=>{ t = String(t==null ? '' : t).trim().replace(',','.'); return (t!=='' && isFinite(Number(t))) ? Number(t) : null; };
   for(const k of rc.kelas){
     const tpl = await rdmBaca_(k.tplB.file), w = rdmPenulis_(tpl), eks = rdmEksSum_(k.kelas);
