@@ -5,6 +5,8 @@
    halaman (ekspor nilai Sumatif/SAS kedua kelas, plus template kosong bila perlu).
    Template tidak dibuat ulang: template asli yang ada diisi lewat XML (rdmSet_).
    Nama file hasil SAMA dengan file asal (jangan diubah: RDM tidak mengenali nama lain).
+   Nilai Sumatif: kumulatif = TP dari file ekspor Sumatif + TP baru dari tab Sumatif (bila di sana
+   sudah ditekan "Lihat hasil"). TP baru menimpa TP bernomor sama di ekspor.
    Nilai SAS: bila di tab SAS sudah ditekan "Lihat hasil", SAS baru dari menu itu yang dipakai
    (menggantikan SAS di file ekspor). Bila belum, SAS dari file ekspor SAS.
    TP tambahan: nilai akhir terendah dari 2 kelas naik ke batas bawah, siswa
@@ -40,8 +42,16 @@ function naSasMenu_(){
   return out;
 }
 
+// Sumatif baru dari menu Sumatif (hasil "Lihat hasil" di tab Sumatif): [{kelas, tp:[{no, nama, baris}]}]
+function naSumMenu_(){
+  const rc = (typeof _rdmRencana_!=='undefined' && _rdmRencana_) ? _rdmRencana_.sum : null;
+  if(!rc || !rc.kelas) return [];
+  return rc.kelas.map(k=> ({kelas: k.kelas, tp: k.tp.filter(t=> t.terisi)})).filter(k=> k.tp.length);
+}
+function naCocokKelas_(norm, kl){ return norm===tplNormKelas_(kl.nama) || norm===tplNormKelas_(kl.id); }
+
 function naBaca_(){
-  const menu = naSasMenu_();
+  const menu = naSasMenu_(), menuSum = naSumMenu_();
   const berkas = [...naBerkas_('sum', true), ...naBerkas_('sas', true)];
   if(!berkas.length) throw new Error('Belum ada file ekspor nilai Sumatif untuk mapel ini. Pilih file RDM di bagian atas.');
   const kelas = {};
@@ -68,12 +78,30 @@ function naBaca_(){
   const tingkat = n=>{ const m = String(n).trim().match(/^(\d+|[IVXivx]+)/); return m ? m[1].toUpperCase() : String(n); };
   if(nama.length>2 || new Set(nama.map(tingkat)).size>1) throw new Error('Pilih file dari maksimal 2 kelas setingkat.');
   const sasMenu = [];   // nama kelas yang SAS-nya diambil dari menu SAS
+  const sumMenu = [];   // {kelas, tp:[no]}: TP baru yang diambil dari menu Sumatif
   nama.forEach(n=>{
     const k = kelas[n];
     if(!k.tp.size) throw new Error(`Kelas ${naNamaKelas_(n)}: belum ada file ekspor nilai Sumatif.`);
+    // Sumatif baru dari menu Sumatif ditambahkan ke TP ekspor (kumulatif); nomor sama = menimpa
+    const ms = menuSum.find(m=> naCocokKelas_(n, m.kelas));
+    if(ms){
+      const perNama = new Map([...k.siswa.values()].map(s=> [tplNorm_(s.nama), s]));
+      const dipakai = [];
+      ms.tp.forEach(t=>{
+        let ada = false;
+        t.baris.forEach(x=>{
+          const s = perNama.get(tplNorm_(x.nama));
+          if(!s) return;
+          if(x.hasil===null || x.hasil===undefined || !isFinite(x.hasil)) return;
+          s.nilai[t.no] = x.hasil; ada = true;
+        });
+        if(ada){ k.tp.add(t.no); dipakai.push(t.no); }
+      });
+      if(dipakai.length) sumMenu.push({kelas: naNamaKelas_(n), tp: dipakai.sort((a,b)=>a-b)});
+    }
     // SAS baru dari menu SAS menggantikan SAS di file ekspor
     let peta = null;
-    menu.forEach((m, kl)=>{ if(n===tplNormKelas_(kl.nama) || n===tplNormKelas_(kl.id)) peta = m; });
+    menu.forEach((m, kl)=>{ if(naCocokKelas_(n, kl)) peta = m; });
     if(peta){
       let ada = false;
       k.siswa.forEach(s=>{ const v = peta.get(tplNorm_(s.nama)); if(v!==undefined){ s.nilai.sas = v; ada = true; } });
@@ -87,7 +115,7 @@ function naBaca_(){
       s.na = (2*s.jml/s.n + s.sas)/3;
     });
   });
-  return {kelas, nama, mapel: naMapelNorm_(), sasMenu};
+  return {kelas, nama, mapel: naMapelNorm_(), sasMenu, sumMenu};
 }
 
 // ---------- Hitungan (tidak berubah) ----------
@@ -168,13 +196,17 @@ async function naPratinjau_(){
   const catatSas = data.sasMenu.length
     ? `<div class="rdm-catatan">Kolom SAS memakai nilai baru dari menu SAS (kelas ${escapeHtml(data.sasMenu.join(', '))}).</div>`
     : '<div class="rdm-catatan">Kolom SAS memakai nilai dari file ekspor SAS (belum ada hasil dari menu SAS).</div>';
+  const tpTeks = a=> a.length>1 ? `TP ${a[0]}–${a[a.length-1]}` : `TP ${a[0]}`;
+  const catatSum = data.sumMenu.length
+    ? `<div class="rdm-catatan">Kolom Sumatif = rata-rata TP dari file ekspor + TP baru dari menu Sumatif (${escapeHtml(data.sumMenu.map(x=> `${x.kelas}: ${tpTeks(x.tp)}`).join('; '))}).</div>`
+    : '<div class="rdm-catatan">Kolom Sumatif memakai TP dari file ekspor saja (belum ada hasil "Lihat hasil" di menu Sumatif).</div>';
   const pakaiTP = rdmEl_('naPakaiTP').checked, pakaiSAS = rdmEl_('naPakaiSAS').checked;
-  if(!pakaiTP && !pakaiSAS){ hasil.innerHTML = catatSas + naTabel_(data, kkm, 0, false); return; }
+  if(!pakaiTP && !pakaiSAS){ hasil.innerHTML = catatSum + catatSas + naTabel_(data, kkm, 0, false); return; }
   const atas = pakaiTP ? naAngka_('naAtas',kkm,100) : kkm;
   const maks = pakaiTP ? Math.round(naAngka_('naMaks',1,10)) : 0;
   const k = naRencana_(data, kkm, atas, maks, pakaiTP, pakaiSAS);
   naPlan_ = {data, kkm, k, pakaiSAS};
-  hasil.innerHTML = naRingkas_(data, kkm, k, pakaiSAS) + catatSas + naTabel_(data, kkm, k, pakaiSAS);
+  hasil.innerHTML = naRingkas_(data, kkm, k, pakaiSAS) + catatSum + catatSas + naTabel_(data, kkm, k, pakaiSAS);
   rdmEl_('naBuat').disabled = false;
 }
 
@@ -189,6 +221,18 @@ async function naUnduh_(){
     const b = naBerkas_('sum', false).find(x=> x.data.kelas===n);
     if(!b) throw new Error(`Template Sumatif kosong untuk kelas ${naNamaKelas_(n)} belum dipilih (mapel harus sama).`);
     const d = await rdmBaca_(b.file), w = rdmPenulis_(d), mulai = Math.max(...data.kelas[n].tp) + 1;
+    // TP baru dari menu Sumatif ikut ditulis ke file ini (satu file berisi TP menu + TP tambahan)
+    const ms = naSumMenu_().find(m=> naCocokKelas_(n, m.kelas));
+    if(ms) ms.tp.forEach(t=>{
+      const sh = d.sheets.find(s=> new RegExp('^SUM\\s*'+t.no+'$','i').test(s.nama));
+      if(!sh) throw new Error(`Template kelas ${naNamaKelas_(n)} tidak punya sheet SUM ${t.no}.`);
+      let xml = rdmSet_(rdmSet_(sh.xml, 'B2', t.no), 'B5', kkm);
+      const i = _rdmRencana_.sum.kelas.find(x=> x.kelas===ms.kelas).tp.indexOf(t);
+      const teksMateri = ((typeof _rdmTP_!=='undefined' && _rdmTP_[i] ? _rdmTP_[i].materi : '') || rdmMateriBawaan_(t.no) || '').trim();
+      if(teksMateri) xml = rdmSet_(xml, 'B3', w.teks(teksMateri), 's');
+      t.baris.forEach(x=>{ if(x.hasil!==null && x.hasil!==undefined) xml = rdmSet_(xml, 'F'+x.b, x.hasil); });
+      d.zip.file(sh.path, xml, {createFolders:false});
+    });
     for(let no=mulai; no<mulai+k; no++){
       const sh = d.sheets.find(s=> new RegExp('^SUM\\s*'+no+'$','i').test(s.nama));
       if(!sh) throw new Error(`Template kelas ${naNamaKelas_(n)} tidak punya sheet SUM ${no}.`);
@@ -231,6 +275,7 @@ function naSyarat_(){
   const adaMenu = naSasMenu_().size > 0;
   const d = [
     {teks:'Ekspor nilai Sumatif', ada: naBerkas_('sum', true).length>0, wajib:true},
+    {teks:'Sumatif baru dari menu Sumatif', ada: naSumMenu_().length>0, wajib:false},
     {teks:'SAS baru dari menu SAS', ada: adaMenu, wajib:false}
   ];
   d.push({teks:'Ekspor nilai SAS', ada: naBerkas_('sas', true).length>0, wajib: !adaMenu});
@@ -255,7 +300,7 @@ function naSegarkan_(){
 function naPasang_(){
   const angka = (id, label, v)=> `<div class="field"><label for="${id}">${label}</label><input type="number" id="${id}" data-label="${label}" value="${v}"></div>`;
   rdmEl_('rdmPanelNA').innerHTML = `<h3>Nilai Akhir (Sumatif 2 : SAS 1)</h3>
-    <div class="sub">Memakai file RDM yang sudah dipilih di atas: ekspor nilai Sumatif (dan SAS bila belum ada hasil di menu SAS). Bila di tab SAS sudah ditekan "Lihat hasil", nilai SAS baru dari sana yang dipakai. Template kosong hanya perlu untuk TP baru. Template asli diisi, tidak dibuat ulang.</div>
+    <div class="sub">Memakai file RDM yang sudah dipilih di atas: ekspor nilai Sumatif (dan SAS bila belum ada hasil di menu SAS). Bila di tab Sumatif sudah ditekan "Lihat hasil", TP baru dari sana ikut dihitung bersama TP ekspor (kumulatif). Bila di tab SAS sudah ditekan "Lihat hasil", nilai SAS baru dari sana yang dipakai. Template kosong hanya perlu untuk TP baru. Template asli diisi, tidak dibuat ulang.</div>
     <div class="rdm-syarat" id="naSyarat"></div>
     <div class="row">${angka('naKKM','Batas minimal (ditandai & target)',70)}</div>
     <h4 style="margin:14px 0 4px;">Fitur tambahan</h4>
