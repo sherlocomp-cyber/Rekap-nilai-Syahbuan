@@ -425,16 +425,45 @@ function rdmKKTPSegarkan_(){
 
 /* ---------- Materi TP dari AI: prompt dan tempel hasil ---------- */
 // Prompt berformat tetap supaya hasil AI selalu bisa dibaca rdmUraiMateri_.
+// Contoh materi per mapel agar AI meniru panjang dan gaya yang pas untuk mapel itu.
+// Kunci dicocokkan dengan nama mapel (huruf kecil, tanpa tanda baca); urutan penting (yang spesifik dulu).
+const RDM_CONTOH_MATERI_ = [
+  [/arab/,                       {cakup:'kosakata, percakapan, atau kaidah', pas:'Kosakata nama-nama hewan beserta ciri dan tempat hidupnya dalam bahasa Arab', pendek:'Hewan'}],
+  [/inggris|english/,            {cakup:'kosakata, ungkapan, atau tata bahasa', pas:'Ungkapan meminta dan memberi izin dalam percakapan sehari-hari di sekolah', pendek:'Asking permission'}],
+  [/akidah|akhlak/,              {cakup:'konsep keimanan, sifat, atau akhlak', pas:'Makna iman kepada kitab-kitab Allah serta nama kitab dan rasul penerimanya', pendek:'Iman kepada kitab'}],
+  [/fik(i|ih)|fiqh/,             {cakup:'ketentuan, syarat, rukun, atau tata cara', pas:'Ketentuan dan tata cara salat jamak dan qasar bagi orang yang bepergian', pendek:'Salat jamak'}],
+  [/qur.?an|hadi(s|ts)/,         {cakup:'surah/hadis, bacaan, arti, atau kandungan', pas:'Bacaan, arti, dan kandungan Surah Al-\'Asr tentang pentingnya menghargai waktu', pendek:'Surah Al-\'Asr'}],
+  [/sejarah|ski|kebudayaan/,     {cakup:'tokoh, peristiwa, atau nilai keteladanan', pas:'Kisah dakwah Nabi Muhammad di Makkah dan keteladanan sikap sabar beliau', pendek:'Dakwah Nabi'}],
+  [/matematika|mtk/,             {cakup:'konsep, operasi, atau penerapan soal cerita', pas:'Penjumlahan dan pengurangan pecahan berpenyebut berbeda dalam soal cerita sehari-hari', pendek:'Pecahan'}],
+  [/ipa|ipas|sains|alam/,        {cakup:'konsep, proses, atau contoh di lingkungan', pas:'Bagian-bagian tumbuhan beserta fungsinya bagi kelangsungan hidup tumbuhan', pendek:'Tumbuhan'}],
+  [/ips|sosial/,                 {cakup:'konsep, contoh, atau peran di masyarakat', pas:'Jenis-jenis pekerjaan di lingkungan sekitar beserta manfaatnya bagi masyarakat', pendek:'Pekerjaan'}],
+  [/indonesia/,                  {cakup:'jenis teks, unsur kebahasaan, atau keterampilan', pas:'Menemukan ide pokok dan informasi penting dari teks bacaan sederhana', pendek:'Ide pokok'}],
+  [/pancasila|pkn|ppkn|kewarga/, {cakup:'nilai, sikap, atau penerapan dalam kehidupan', pas:'Penerapan nilai sila ketiga Pancasila dalam kehidupan di rumah dan sekolah', pendek:'Sila ketiga'}],
+  [/jawa|sunda|daerah/,          {cakup:'kosakata, unggah-ungguh, atau jenis teks', pas:'Kosakata anggota tubuh dan penggunaannya dalam kalimat sederhana bahasa daerah', pendek:'Anggota tubuh'}],
+  [/pjok|olahraga|jasmani/,      {cakup:'gerak dasar, teknik, atau pola hidup sehat', pas:'Variasi gerak dasar lokomotor melalui permainan lari dan lompat sederhana', pendek:'Lari'}],
+  [/seni|sbdp|budaya|prakarya/,  {cakup:'unsur karya, teknik, atau apresiasi', pas:'Membuat karya kolase dari bahan alam dengan memperhatikan komposisi warna', pendek:'Kolase'}],
+  [/tik|informatika|komputer/,   {cakup:'konsep, perangkat, atau keterampilan digital', pas:'Mengenal bagian-bagian komputer beserta fungsinya untuk kegiatan belajar', pendek:'Komputer'}]
+];
+function rdmContohMateri_(mapel){
+  const m = String(mapel||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ');
+  const x = RDM_CONTOH_MATERI_.find(([re])=> re.test(m));
+  return x ? x[1] : null;
+}
 function rdmPromptMateri_(mapel, kelompok, mulai, jumlah){
   const akhir = mulai + jumlah - 1;
+  const c = rdmContohMateri_(mapel);
+  const cakup = c ? c.cakup : 'konsep, keterampilan, atau kegiatan';
+  const contoh = c
+    ? [`- Contoh panjang yang pas untuk ${mapel}: "${c.pas}".`,
+       `- Terlalu pendek (hindari): "${c.pendek}". Terlalu panjang (hindari): lebih dari satu kalimat atau berisi rincian soal.`]
+    : ['- Terlalu pendek (hindari): hanya judul bab. Terlalu panjang (hindari): lebih dari satu kalimat atau berisi rincian soal.'];
   return [
     `Dari soal atau buku yang saya lampirkan, buat ${jumlah} materi TP untuk mapel ${mapel||'-'} kelas ${kelompok||'-'}, yaitu TP ${mulai} sampai TP ${akhir}.`,
     '',
     'Aturan:',
     '- Tulis langsung materinya saja, berupa satu frasa padat 8-15 kata (maksimal satu baris, kira-kira 100 karakter).',
-    '- Sebutkan pokok bahasan DAN cakupannya yang khas (mis. kosakata, percakapan, kaidah, atau konsep apa), bukan hanya judul bab.',
-    '- Contoh panjang yang pas: "Kosakata nama-nama hewan beserta ciri dan tempat hidupnya dalam bahasa Arab".',
-    '- Terlalu pendek (hindari): "Hewan". Terlalu panjang (hindari): lebih dari satu kalimat atau berisi rincian soal.',
+    `- Sebutkan pokok bahasan DAN cakupannya yang khas sesuai mapel ${mapel||'ini'} (mis. ${cakup} apa), bukan hanya judul bab.`,
+    ...contoh,
     '- JANGAN memakai kalimat tujuan seperti "Siswa mampu...", "Peserta didik dapat...", atau sejenisnya.',
     '- Isi materi hanya dari soal atau buku yang saya lampirkan, jangan menambah dari luar.',
     '- Urutkan sesuai urutan di lampiran.',
