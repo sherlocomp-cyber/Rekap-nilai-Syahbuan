@@ -344,6 +344,87 @@ async function rdmUnduhSum_(wadah){
   rdmUnduhan_(wadah, [{nama: rc.tplB.nama, blob: await w.blob()}]);
 }
 
+/* ---------- Materi TP dari AI: prompt dan tempel hasil ---------- */
+// Prompt berformat tetap supaya hasil AI selalu bisa dibaca rdmUraiMateri_.
+function rdmPromptMateri_(mapel, kelompok, mulai, jumlah){
+  const akhir = mulai + jumlah - 1;
+  return [
+    `Dari soal atau buku yang saya lampirkan, buat ${jumlah} materi TP singkat untuk mapel ${mapel||'-'} kelas ${kelompok||'-'}, yaitu TP ${mulai} sampai TP ${akhir}.`,
+    '',
+    'Aturan:',
+    '- Tulis langsung materinya saja, berupa frasa singkat (3-10 kata).',
+    '- JANGAN memakai kalimat tujuan seperti "Siswa mampu...", "Peserta didik dapat...", atau sejenisnya.',
+    '- Isi materi hanya dari soal atau buku yang saya lampirkan, jangan menambah dari luar.',
+    '- Urutkan sesuai urutan di lampiran.',
+    `- Jumlahnya tepat ${jumlah} materi.`,
+    '',
+    'Format jawaban (satu materi per baris, bernomor, tanpa kalimat pembuka atau penutup, tanpa tabel, tanpa tebal/miring):',
+    `${mulai}. materi singkat`,
+    `${mulai+1}. materi singkat`,
+    '...'
+  ].join('\n');
+}
+// Hasil tempelan AI -> daftar materi (satu per TP). Tahan terhadap nomor, bullet, markdown, dan kalimat pembuka.
+function rdmUraiMateri_(teks){
+  const baris = String(teks||'').replace(/\r/g,'').split('\n')
+    .map(s=> s.replace(/[*`#>]/g,'').trim())
+    .filter(s=> s && !/^[-–—=|:\s]+$/.test(s));
+  const nomor = /^(?:TP\s*)?\d+\s*[.):\-–—]\s*/i;
+  const bernomor = baris.filter(s=> nomor.test(s));
+  const pakai = bernomor.length ? bernomor : baris.filter(s=> !/:$/.test(s)).map(s=> s.replace(/^[-•·]\s*/, ''));
+  return pakai
+    .map(s=> s.replace(nomor, '').replace(/^(?:peserta didik|siswa|murid)\s+(?:mampu|dapat|bisa)\s+(?:untuk\s+)?/i, '').replace(/[.;]+$/, '').trim())
+    .filter(Boolean)
+    .map(s=> (s.charAt(0).toUpperCase() + s.slice(1)).slice(0, 300));
+}
+async function rdmSalinTeks_(teks){
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(teks); return true; } }catch(e){}
+  try{
+    const t = document.createElement('textarea'); t.value = teks; t.style.cssText = 'position:fixed;opacity:0;';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }catch(e){ return false; }
+}
+function rdmAiInfo_(teks, galat){
+  const el = rdmEl_('rdmAiInfo'); el.className = galat ? 'bad' : 'ok'; el.textContent = teks;
+}
+function rdmAiBatas_(){   // sisa nomor TP yang masih muat di daftar materi (maks TPL_MAKS_TP)
+  return Math.max(0, TPL_MAKS_TP - rdmTPTerakhir_());
+}
+async function rdmAiSalin_(){
+  const muat = rdmAiBatas_();
+  if(!muat){ rdmAiInfo_(`Nomor TP sudah mencapai batas ${TPL_MAKS_TP}.`, true); return; }
+  const jumlah = Math.min(muat, Math.max(1, parseInt(rdmEl_('rdmAiJumlah').value, 10) || 1));
+  rdmEl_('rdmAiJumlah').value = jumlah;
+  const {kelas, mapel} = rdmPilihan_();
+  const prompt = rdmPromptMateri_(mapel, kelas && kelas.kelompok, rdmTPTerakhir_() + 1, jumlah);
+  if(await rdmSalinTeks_(prompt)) rdmAiInfo_('Prompt disalin. Tempel ke AI bersama soal atau buku, lalu tempel jawabannya di bawah.');
+  else{
+    rdmAiInfo_('Gagal menyalin otomatis. Salin teks ini secara manual:', true);
+    const t = document.createElement('textarea'); t.readOnly = true; t.rows = 8; t.value = prompt; t.style.cssText = 'width:100%;margin-top:6px;';
+    rdmEl_('rdmAiInfo').appendChild(t);
+  }
+}
+// Mengisi kartu TP baru (setelah TP terakhir di ekspor); TP dari ekspor tidak disentuh.
+function rdmAiIsi_(){
+  const materi = rdmUraiMateri_(rdmEl_('rdmAiHasil').value);
+  if(!materi.length){ rdmAiInfo_('Tidak ada materi yang terbaca. Tempel jawaban AI dulu.', true); return; }
+  const mulai = rdmTPTerakhir_() + 1, muat = rdmAiBatas_();
+  if(!muat){ rdmAiInfo_(`Nomor TP sudah mencapai batas ${TPL_MAKS_TP}.`, true); return; }
+  const dipakai = materi.slice(0, muat);
+  _rdmTP_ = dipakai.map((m,i)=> ({pilih: _rdmTP_[i] ? _rdmTP_[i].pilih : new Set(), materi: m, buka: false}));
+  const {kelas, mapel} = rdmPilihan_();
+  if(kelas && mapel){
+    materiTPSimpanLangsung_();   // amankan ketikan di daftar materi sebelum ditimpa
+    const arr = materiTPGet_(mapel, kelas.kelompok);
+    while(arr.length < mulai-1) arr.push('');
+    dipakai.forEach((m,i)=>{ arr[mulai-1+i] = m; });
+    materiTPSimpan_(mapel, kelas.kelompok, arr);
+  }
+  rdmGambarTP_(); rdmBasi_('sum'); renderMateriTP_(true);
+  const lewat = materi.length - dipakai.length;
+  rdmAiInfo_(`${dipakai.length} TP terisi: TP ${mulai}${dipakai.length>1 ? '–'+(mulai+dipakai.length-1) : ''}.` + (lewat ? ` ${lewat} materi terakhir tidak dipakai karena batas TP ${TPL_MAKS_TP}.` : ''));
+}
+
 /* ---------- Tampilan ---------- */
 function rdmMateriBawaan_(n){
   const k = getKelasObj(rdmEl_('rdmKelas').value);
@@ -463,6 +544,17 @@ function rdmRender_(){
     <div class="rdm-syarat" id="rdmSyaratSum"></div>
     <div class="row"><div class="field" style="max-width:160px;"><label>KKTP</label><input type="number" id="rdmKKTP" value="70" min="0" max="100"></div></div>
     <div class="rk-cek"><label><input type="checkbox" id="rdmSalinLama"> Salin juga TP lama dari ekspor ke template</label></div>
+    <details class="settings-block" id="rdmAiBox">
+      <summary>Isi materi TP dengan AI</summary>
+      <div style="margin-top:10px;">
+        <small class="hint" style="display:block;margin-bottom:8px;">1) Tentukan jumlah TP, salin prompt. 2) Tempel prompt ke AI bersama soal atau buku. 3) Tempel jawaban AI di bawah: TP baru terisi otomatis, nomornya melanjutkan ekspor.</small>
+        <div class="row"><div class="field" style="max-width:160px;"><label>Jumlah TP</label><input type="number" id="rdmAiJumlah" value="5" min="1" max="${TPL_MAKS_TP}"></div></div>
+        <div class="rdm-tombol"><button type="button" class="btn secondary" id="rdmAiSalin">Salin prompt</button></div>
+        <div class="field" style="margin-top:10px;"><label>Hasil AI (tempel di sini)</label><textarea id="rdmAiHasil" rows="6" placeholder="5. Materi singkat&#10;6. Materi singkat"></textarea></div>
+        <div class="rdm-tombol"><button type="button" class="btn" id="rdmAiIsi">Isi TP dari hasil</button></div>
+        <div id="rdmAiInfo" class="sub" style="margin-top:8px;"></div>
+      </div>
+    </details>
     <div id="rdmTPList"></div>
     <div class="rdm-tombol">
       <button type="button" class="btn secondary" id="rdmTambah">Tambah TP</button>
@@ -538,6 +630,8 @@ function rdmRender_(){
   rdmEl_('rdmSumLihat').addEventListener('click', e=> rdmJalankan_(e.currentTarget, rdmEl_('rdmHasilSum'), rdmPratinjauSum_));
   rdmEl_('rdmSumBuat').addEventListener('click', e=> rdmJalankan_(e.currentTarget, rdmEl_('rdmUnduhSum'), rdmUnduhSum_));
   rdmEl_('rdmTambah').addEventListener('click', rdmTambahTP_);
+  rdmEl_('rdmAiSalin').addEventListener('click', rdmAiSalin_);
+  rdmEl_('rdmAiIsi').addEventListener('click', rdmAiIsi_);
   const list = rdmEl_('rdmTPList');
   const idx = el=> +el.closest('[data-i]').getAttribute('data-i');
   list.addEventListener('change', e=>{
